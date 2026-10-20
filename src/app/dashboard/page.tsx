@@ -69,7 +69,7 @@ function getGreeting() {
   return "Good evening"
 }
 
-function StatCard({ label, value, icon: Icon }) {
+function StatCard({ label, value, icon: Icon }: StatCardProps) {
   return (
     <div className='flex items-center gap-4 rounded-2xl px-6 py-5 flex-1 bg-card shadow-[0_2px_0_rgba(59,46,34,0.05),0_10px_28px_rgba(59,46,34,0.09)]'>
       <div className='w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 bg-sage-pale'>
