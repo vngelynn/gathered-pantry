@@ -1,47 +1,71 @@
 "use client"
 
 import { useState } from "react"
+import { signIn } from "next-auth/react"
+import { useRouter } from "next/navigation"
 import { Eye, EyeOff } from "lucide-react"
 import Link from "next/link"
 import Field from "../../components/Field"
-import GoogleButton from "../../components/GoogleButton"
-
-// remove colors when updating svg images
-const COLORS = {
-  cream: "#F3E9D9",
-  creamDeep: "#ECDFC6",
-  card: "#FBF6EB",
-  ink: "#3B2E22",
-  inkSoft: "#7E6B57",
-  inkFaint: "#AC9A81",
-  sagePale: "#E5E7D6",
-  sageDeep: "#59654A",
-  terra: "#AD6A4E",
-  terraDeep: "#8A5039",
-  gold: "#C99A4E",
-  line: "#DECBA9",
-  lineStrong: "#CBB289",
-}
-
-const PASSWORD_RULES = [
-  { label: "At least 8 characters", test: (p) => p.length >= 8 },
-  { label: "One number", test: (p) => /\d/.test(p) },
-]
+import GoogleButton from "@/components/GoogleButton"
 
 export default function SignUpPage() {
+  const router = useRouter()
+
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
+  const [error, setError] = useState("")
+  const [loading, setLoading] = useState(false)
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    // TODO: wire up to your real auth call, e.g.
-    // await signUp({ name, email, password });
+    setError("")
+    setLoading(true)
+
+    try {
+      // Create the database account
+      const response = await fetch("/api/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email, password }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        setError(data.error || "Unable to create your account.")
+        return
+      }
+
+      // Automatically sign in after successful registration
+      const result = await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
+        redirectTo: "/",
+      })
+
+      if (!result || result.error) {
+        setError(
+          "Your account was created, but automatic login failed. Please log in.",
+        )
+        return
+      }
+
+      router.push(result.url || "/")
+      router.refresh()
+    } catch {
+      setError("Something went wrong. Please try again.")
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
-    <div className='flex items-center justify-center px-6 bg-cream text-ink font-lora '>
+    <div className='flex items-center justify-center px-6 bg-cream text-ink font-lora'>
       <div className='w-full max-w-[420px] text-center'>
         <h1 className='mb-7 font-fraunces text-[32px] font-medium italic'>
           Start your{" "}
@@ -50,7 +74,7 @@ export default function SignUpPage() {
           </Link>
         </h1>
 
-        <p className='mb-8 text-[15px]' style={{ color: COLORS.inkSoft }}>
+        <p className='mb-8 text-[15px] text-ink-soft'>
           Save your first recipe in under a minute.
         </p>
 
@@ -68,12 +92,13 @@ export default function SignUpPage() {
             onChange={(e) => setEmail(e.target.value)}
             placeholder='you@example.com'
           />
+
           <Field
             label='Password'
             type={showPassword ? "text" : "password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder='••••••••••'
+            placeholder='At least 8 characters'
             inputRight={
               <button
                 type='button'
@@ -86,82 +111,51 @@ export default function SignUpPage() {
             }
           />
 
-          {/* implement password requirements
-          <div className='mb-6'>
-            {PASSWORD_RULES.map((rule) => {
-              const passed = rule.test(password)
-              return (
-                <div
-                  key={rule.label}
-                  className='flex items-center gap-1.5 text-[12.5px] mb-1'
-                  style={{
-                    color: passed ? COLORS.sageDeep : COLORS.inkFaint,
-                    fontFamily: "Inter, sans-serif",
-                  }}
-                >
-                  <Check size={13} strokeWidth={passed ? 2.5 : 2} />
-                  {rule.label}
-                </div>
-              )
-            })}
-          </div> */}
+          <button
+            type='button'
+            onClick={() => setShowPassword((s) => !s)}
+            className='mb-4 text-xs text-terra-deep hover:underline'
+          >
+            {showPassword ? "Hide password" : "Show password"}
+          </button>
+
+          {error && (
+            <p role='alert' className='mb-4 text-sm text-red-700'>
+              {error}
+            </p>
+          )}
 
           <button
             type='submit'
-            className='w-full py-3.5 rounded-[9px] font-semibold text-[15px] mb-3 mt-4 text-light transition-colors hover:bg-terra-deep font-inter bg-terra'
+            disabled={loading}
+            className='w-full py-3.5 rounded-[9px] font-semibold text-[15px] mb-3 mt-4 text-light transition-colors hover:bg-terra-deep font-inter bg-terra disabled:opacity-60'
           >
-            Create My Account
+            {loading ? "Creating account..." : "Create My Account"}
           </button>
         </form>
 
-        <div
-          className='flex items-center gap-3 my-5'
-          style={{
-            color: COLORS.inkFaint,
-            fontFamily: "Inter, sans-serif",
-            fontSize: 12,
-          }}
-        >
-          <div className='flex-1 h-px' style={{ background: COLORS.line }} />
+        <div className='flex items-center gap-3 my-5 text-ink-faint font-inter text-xs'>
+          <div className='flex-1 h-px bg-line' />
           or
-          <div className='flex-1 h-px' style={{ background: COLORS.line }} />
+          <div className='flex-1 h-px bg-line' />
         </div>
 
         <GoogleButton />
 
-        <p
-          className='mt-8 text-[13px]'
-          style={{
-            color: COLORS.inkFaint,
-            fontFamily: "Inter, sans-serif",
-            lineHeight: 1.6,
-          }}
-        >
+        <p className='mt-8 text-[13px] text-ink-faint font-inter'>
           By continuing, you agree to our{" "}
-          <a
-            className='font-semibold cursor-pointer'
-            style={{ color: COLORS.terraDeep }}
-          >
-            Terms of Use
-          </a>{" "}
-          and{" "}
-          <a
-            className='font-semibold cursor-pointer'
-            style={{ color: COLORS.terraDeep }}
-          >
-            Privacy Policy
-          </a>
-          .
+          <a className='font-semibold text-terra-deep'>Terms of Use</a> and{" "}
+          <a className='font-semibold text-terra-deep'>Privacy Policy</a>.
         </p>
 
         <p className='mt-5 text-[13.5px] text-ink-soft font-inter mb-4'>
           Already have an account?{" "}
-          <a
-            className='cursor-pointer font-semibold text-terra-deep hover:underline'
+          <Link
+            className='font-semibold text-terra-deep hover:underline'
             href='/login'
           >
             Log in
-          </a>
+          </Link>
         </p>
       </div>
     </div>
