@@ -2,21 +2,12 @@ import Link from "next/link"
 import { auth } from "@/auth"
 import AvatarMenu from "@/components/AvatarMenu"
 
-const COLORS = {
-  cream: "#F3E9D9",
-  creamDeep: "#ECDFC6",
-  card: "#FBF6EB",
-  ink: "#3B2E22",
-  inkSoft: "#7E6B57",
-  inkFaint: "#AC9A81",
-  sagePale: "#E5E7D6",
-  sageDeep: "#59654A",
-  terra: "#AD6A4E",
-  terraDeep: "#8A5039",
-  gold: "#C99A4E",
-  line: "#DECBA9",
-  lineStrong: "#CBB289",
-}
+const navLinks = [
+  { label: "How it works", href: "/extract" },
+  { label: "Features", href: "#features" },
+  { label: "Browse recipes", href: "/recipes" },
+  { label: "About", href: "#about" },
+]
 
 export default async function Navbar() {
   const session = await auth()
@@ -46,19 +37,16 @@ export default async function Navbar() {
         // Logged-out navbar
         <>
           <div className='hidden md:flex items-center gap-8 font-inter'>
-            {["How it works", "Features", "Browse recipes", "About"].map(
-              (l) => (
-                <a
-                  key={l}
-                  className='text-[14.5px] font-medium cursor-pointer'
-                  style={{ color: COLORS.inkSoft }}
-                >
-                  {l}
-                </a>
-              ),
-            )}
+            {navLinks.map(({ label, href }) => (
+              <Link
+                key={label}
+                href={href}
+                className='text-[14.5px] font-medium cursor-pointer text-ink-soft'
+              >
+                {label}
+              </Link>
+            ))}
           </div>
-
           <div className='flex gap-3'>
             <Link
               href='/login'
