@@ -10,6 +10,7 @@ import {
   Search,
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
+import Link from "next/link"
 
 type StatCardProps = {
   label: string
@@ -18,9 +19,14 @@ type StatCardProps = {
 }
 
 const STATS = [
-  { label: "Recipes saved", value: 24, icon: BookOpen },
-  { label: "Recently added", value: 3, icon: Clock3 },
-  { label: "Favorites", value: 8, icon: Heart },
+  { label: "Recipes saved", value: 24, icon: BookOpen, href: "/recipes" },
+  {
+    label: "Recently added",
+    value: 3,
+    icon: Clock3,
+    href: "/recipes?sort=recent",
+  },
+  { label: "Favorites", value: 8, icon: Heart, href: "/favorites" },
 ]
 
 // const RECENT = [
@@ -118,7 +124,7 @@ function StatCard({ label, value, icon: Icon }: StatCardProps) {
 //   )
 // }
 
-export default function Dashboard({ userName = "Angel" }) {
+export default function Dashboard() {
   const greeting = useMemo(getGreeting, [])
 
   return (
@@ -128,7 +134,7 @@ export default function Dashboard({ userName = "Angel" }) {
         <div className='flex flex-wrap items-center justify-between gap-6 mb-10'>
           <div>
             <h1 className='font-fraunces font-medium text-[34px] mb-1'>
-              {greeting}, {userName}
+              {greeting}
               <span className='text-terra-deep italic font-normal'>.</span>
             </h1>
             <p className='text-[15px] text-ink-soft'>
@@ -149,8 +155,14 @@ export default function Dashboard({ userName = "Angel" }) {
 
         {/* stats */}
         <div className='flex flex-wrap gap-4 mb-12'>
-          {STATS.map((s) => (
-            <StatCard key={s.label} {...s} />
+          {STATS.map(({ href, ...s }) => (
+            <Link
+              key={s.label}
+              href={href}
+              className='rounded-xl transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+            >
+              <StatCard {...s} />
+            </Link>
           ))}
         </div>
 
