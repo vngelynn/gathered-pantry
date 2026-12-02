@@ -1,20 +1,46 @@
 "use client"
 
 import { useState } from "react"
+import { signIn } from "next-auth/react"
+import { useRouter } from "next/navigation"
 import { Eye, EyeOff } from "lucide-react"
 import Field from "../../components/Field"
 import GoogleButton from "@/components/GoogleButton"
 
 export default function LoginPage() {
+  const router = useRouter()
+
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
+  const [error, setError] = useState("")
+  const [loading, setLoading] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    setError("")
+    setLoading(true)
 
-    // TODO: Connect to your credentials authentication.
-    // await signIn("credentials", { email, password });
+    try {
+      const result = await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
+        redirectTo: "/",
+      })
+
+      if (!result || result.error) {
+        setError("Invalid email or password. Please try again.")
+        return
+      }
+
+      router.push(result.url || "/")
+      router.refresh()
+    } catch {
+      setError("Unable to log in. Please try again.")
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -23,6 +49,7 @@ export default function LoginPage() {
         <p className='mb-6 text-m'>
           Log in to your <span className='logo text-lg'> gathered pantry</span>.
         </p>
+
         <form onSubmit={handleSubmit} className='text-left'>
           <Field
             label='Email'
@@ -49,6 +76,7 @@ export default function LoginPage() {
               </button>
             }
           />
+
           <div className='mb-4 text-right'>
             <a
               href='#'
@@ -59,19 +87,29 @@ export default function LoginPage() {
             </a>
           </div>
 
+          {error && (
+            <p role='alert' className='mb-4 text-sm text-red-700'>
+              {error}
+            </p>
+          )}
+
           <button
             type='submit'
-            className='mb-3 w-full rounded-[9px] bg-terra py-3.5 font-inter text-[15px] font-semibold text-light transition-colors hover:bg-terra-deep'
+            disabled={loading}
+            className='mb-3 w-full rounded-[9px] bg-terra py-3.5 font-inter text-[15px] font-semibold text-light transition-colors hover:bg-terra-deep disabled:opacity-60'
           >
-            Log in
+            {loading ? "Logging in..." : "Log in"}
           </button>
         </form>
+
         <div className='my-5 flex items-center gap-3 font-inter text-xs text-ink-faint'>
           <div className='h-px flex-1 bg-line' />
           <span>or</span>
           <div className='h-px flex-1 bg-line' />
         </div>
+
         <GoogleButton />
+
         <p className='mt-8 font-inter text-[13.5px] text-ink-soft'>
           Don't have an account?{" "}
           <a
