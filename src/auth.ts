@@ -63,13 +63,15 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   callbacks: {
     async signIn({ user, account }) {
       if (account?.provider === "google") {
-        if (!user.email) {
+        const email = user.email?.trim().toLowerCase()
+
+        if (!email) {
           return false
         }
 
-        const email = user.email.toLowerCase()
-
-        const existingUser = await db.orm.public.User.first({ email })
+        const existingUser = await db.orm.public.User.first({
+          email,
+        })
 
         if (!existingUser) {
           await db.orm.public.User.create({
@@ -82,8 +84,22 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       return true
     },
 
-    async jwt({ token, user }) {
-      if (user?.id) {
+    async jwt({ token, user, account }) {
+      // Google provides an identity separate from our database user.
+      if (account?.provider === "google") {
+        const email = user?.email?.trim().toLowerCase()
+
+        if (email) {
+          const dbUser = await db.orm.public.User.first({
+            email,
+          })
+
+          if (dbUser) {
+            token.sub = dbUser.id
+          }
+        }
+      } else if (user?.id) {
+        // Credentials authentication already returns our database user ID.
         token.sub = user.id
       }
 
