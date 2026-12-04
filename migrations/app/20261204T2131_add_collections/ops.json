@@ -1,0 +1,164 @@
+[
+  {
+    "id": "table.collection_recipes",
+    "label": "Create table \"collection_recipes\"",
+    "summary": "Creates table \"collection_recipes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "collection_recipes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"collection_recipes\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"collection_recipes\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"collection_recipes\"",
+        "sql": "CREATE TABLE \"public\".\"collection_recipes\" (\n  \"collectionId\" int4 NOT NULL,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"savedRecipeId\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"collection_recipes\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"collection_recipes\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.collections",
+    "label": "Create table \"collections\"",
+    "summary": "Creates table \"collections\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "collections"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"collections\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"collections\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"collections\"",
+        "sql": "CREATE TABLE \"public\".\"collections\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"name\" text NOT NULL,\n  \"updatedAt\" timestamptz NOT NULL,\n  \"userId\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"collections\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"collections\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.collection_recipes.collection_recipes_collectionId_savedRecipeId_key",
+    "label": "Add unique constraint on \"collection_recipes\" (collectionId, savedRecipeId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "collection_recipes_collectionId_savedRecipeId_key",
+        "table": "collection_recipes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"collection_recipes_collectionId_savedRecipeId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "collection_recipes_collectionId_savedRecipeId_key",
+          "public",
+          "\"public\".\"collection_recipes\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"collection_recipes_collectionId_savedRecipeId_key\"",
+        "sql": "ALTER TABLE \"public\".\"collection_recipes\" ADD CONSTRAINT \"collection_recipes_collectionId_savedRecipeId_key\" UNIQUE (\"collectionId\", \"savedRecipeId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"collection_recipes_collectionId_savedRecipeId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "collection_recipes_collectionId_savedRecipeId_key",
+          "public",
+          "\"public\".\"collection_recipes\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.collections.collections_userId_name_key",
+    "label": "Add unique constraint on \"collections\" (userId, name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "collections_userId_name_key",
+        "table": "collections"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"collections_userId_name_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "collections_userId_name_key",
+          "public",
+          "\"public\".\"collections\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"collections_userId_name_key\"",
+        "sql": "ALTER TABLE \"public\".\"collections\" ADD CONSTRAINT \"collections_userId_name_key\" UNIQUE (\"userId\", \"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"collections_userId_name_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "collections_userId_name_key",
+          "public",
+          "\"public\".\"collections\""
+        ]
+      }
+    ]
+  }
+]

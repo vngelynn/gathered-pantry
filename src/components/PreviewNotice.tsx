@@ -1,12 +1,18 @@
 "use client"
-import { Eye } from "lucide-react"
-import { useState } from "react"
+
+import { Eye, FolderPlus } from "lucide-react"
+import { useEffect, useState } from "react"
 import type { Recipe } from "./types"
 
 type PreviewNoticeProps = {
   recipe: Recipe
   isSaved: boolean
   onSaved: () => void
+}
+
+type Collection = {
+  id: number
+  name: string
 }
 
 export default function PreviewNotice({
@@ -17,6 +23,32 @@ export default function PreviewNotice({
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState("")
   const [success, setSuccess] = useState(false)
+  const [collections, setCollections] = useState<Collection[]>([])
+  const [selectedCollections, setSelectedCollections] = useState<number[]>([])
+
+  useEffect(() => {
+    async function fetchCollections() {
+      try {
+        const response = await fetch("/api/collections")
+        if (!response.ok) return
+
+        const data = await response.json()
+        setCollections(data.collections ?? [])
+      } catch (error) {
+        console.error("Unable to load collections:", error)
+      }
+    }
+
+    fetchCollections()
+  }, [])
+
+  const toggleCollection = (id: number) => {
+    setSelectedCollections((current) =>
+      current.includes(id)
+        ? current.filter((collectionId) => collectionId !== id)
+        : [...current, id],
+    )
+  }
 
   const handleSave = async () => {
     try {
@@ -29,7 +61,10 @@ export default function PreviewNotice({
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ recipe }),
+        body: JSON.stringify({
+          recipe,
+          collectionIds: selectedCollections,
+        }),
       })
 
       const data = await response.json()
@@ -57,21 +92,57 @@ export default function PreviewNotice({
         <Eye size={13} />
         {isSaved ? "Already saved!" : "Unsaved preview"}
       </div>
+
       <p className='text-[14.5px] mb-4 text-ink-soft font-inter'>
         {isSaved
           ? "This recipe is already in your collection. You can access it anytime from your saved recipes."
           : "Save this recipe to access it later. Otherwise, if you leave this page, you'll need to import the recipe URL again."}
       </p>
+
       {!isSaved && (
-        <div className='flex gap-2.5'>
-          <button
-            onClick={handleSave}
-            disabled={isSaving || success}
-            className='font-semibold text-[13.5px] rounded-lg px-4.5 py-2.5 bg-terra text-[#FBF3E9] font-inter'
-          >
-            {isSaving ? "Saving..." : success ? "Saved!" : "Save Recipe"}
-          </button>
-          {error && <p className='text-red-600 text-sm mt-2'>{error}</p>}
+        <div className='space-y-4'>
+          {collections.length > 0 && (
+            <div className='space-y-2'>
+              <div className='flex items-center gap-1.5 text-[13px] font-semibold text-ink font-inter'>
+                <FolderPlus size={15} />
+                Add to collection
+                <span className='font-normal text-ink-soft'>(optional)</span>
+              </div>
+
+              <div className='flex flex-wrap gap-2'>
+                {collections.map((collection) => (
+                  <label
+                    key={collection.id}
+                    className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-[13px] font-inter cursor-pointer transition ${
+                      selectedCollections.includes(collection.id)
+                        ? "border-terra bg-terra/10 text-terra-deep"
+                        : "border-line bg-card text-ink-soft"
+                    }`}
+                  >
+                    <input
+                      type='checkbox'
+                      checked={selectedCollections.includes(collection.id)}
+                      onChange={() => toggleCollection(collection.id)}
+                      className='accent-[#AD6A4E]'
+                    />
+                    {collection.name}
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className='flex flex-wrap items-center gap-2.5'>
+            <button
+              onClick={handleSave}
+              disabled={isSaving || success}
+              className='font-semibold text-[13.5px] rounded-lg px-4.5 py-2.5 bg-terra text-[#FBF3E9] font-inter disabled:opacity-60'
+            >
+              {isSaving ? "Saving..." : success ? "Saved!" : "Save Recipe"}
+            </button>
+
+            {error && <p className='text-red-600 text-sm'>{error}</p>}
+          </div>
         </div>
       )}
     </div>

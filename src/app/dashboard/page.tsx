@@ -1,16 +1,17 @@
 "use client"
 
-import { useMemo } from "react"
+import type { LucideIcon } from "lucide-react"
 import {
   BookOpen,
   ChefHat,
-  Heart,
-  Clock3,
   ChevronRight,
+  Folder,
+  Heart,
+  Plus,
   Search,
 } from "lucide-react"
-import type { LucideIcon } from "lucide-react"
 import Link from "next/link"
+import { useEffect, useMemo, useState } from "react"
 
 type StatCardProps = {
   label: string
@@ -18,55 +19,25 @@ type StatCardProps = {
   icon: LucideIcon
 }
 
-const STATS = [
-  { label: "Recipes saved", value: 24, icon: BookOpen, href: "/recipes" },
-  {
-    label: "Recently added",
-    value: 3,
-    icon: Clock3,
-    href: "/recipes?sort=recent",
-  },
-  { label: "Favorites", value: 8, icon: Heart, href: "/favorites" },
-]
+type SavedRecipe = {
+  id: number
+  isFavorite: boolean
+  createdAt: string
+  recipe: {
+    id: number
+    name: string
+    url: string
+    image?: string | null
+    prepTime?: string | null
+    cookTime?: string | null
+  }
+}
 
-// const RECENT = [
-//   {
-//     title: "Creamy Garlic Pasta",
-//     source: "joshuacooks.com",
-//     meta: "20 mins · Dinner",
-//     fill: "#E4CFA6",
-//   },
-//   {
-//     title: "Earl Grey Pie",
-//     source: "joshuacooks.com",
-//     meta: "45 mins · Dessert",
-//     fill: "#D9C9A8",
-//   },
-//   {
-//     title: "Miso Soup",
-//     source: "umai-kitchen.jp",
-//     meta: "15 mins · Soup",
-//     fill: "#C9A57C",
-//   },
-//   {
-//     title: "Belgian Waffles",
-//     source: "umai-kitchen.jp",
-//     meta: "30 mins · Breakfast",
-//     fill: "#BFCB9E",
-//   },
-// ]
-
-const FAVORITES = [
-  {
-    title: "Classic Chocolate Chip Cookies",
-    meta: "Makes 12",
-    fill: "#C9A57C",
-  },
-  { title: "Quinoa Avocado Salad", meta: "Serves 2", fill: "#BFCB9E" },
-  { title: "Salt Bread", meta: "6 rolls", fill: "#D9C9A8" },
-]
-
-const CATEGORIES = ["Dinner", "Dessert", "Breakfast", "Soup", "Salad", "Baking"]
+type Collection = {
+  id: number
+  name: string
+  createdAt: string
+}
 
 function getGreeting() {
   const hour = new Date().getHours()
@@ -93,39 +64,97 @@ function StatCard({ label, value, icon: Icon }: StatCardProps) {
   )
 }
 
-// function RecipeCard({ title, source, meta, fill }) {
-//   return (
-//     <div
-//       className='rounded-2xl overflow-hidden flex-shrink-0 cursor-pointer transition-transform hover:-translate-y-0.5'
-//       style={{ background: COLORS.card, boxShadow: shadow, width: 200 }}
-//     >
-//       <svg width='200' height='110' viewBox='0 0 200 110'>
-//         <rect width='200' height='110' fill={fill} />
-//       </svg>
-//       <div className='px-4 py-3.5'>
-//         <h4
-//           style={{
-//             fontFamily: "Fraunces, serif",
-//             fontWeight: 600,
-//             fontSize: 15,
-//             margin: "0 0 3px",
-//           }}
-//         >
-//           {title}
-//         </h4>
-//         <p
-//           className='text-[12px]'
-//           style={{ color: COLORS.inkFaint, fontFamily: "Inter, sans-serif" }}
-//         >
-//           {source ? `${source} · ${meta}` : meta}
-//         </p>
-//       </div>
-//     </div>
-//   )
-// }
-
 export default function Dashboard() {
+  const [savedRecipes, setSavedRecipes] = useState<SavedRecipe[]>([])
+  const [collections, setCollections] = useState<Collection[]>([])
+  const [loading, setLoading] = useState(true)
+
+  const favorites = savedRecipes.filter((saved) => saved.isFavorite)
+
+  const recentRecipes = [...savedRecipes]
+    .sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    )
+    .slice(0, 3)
+
+  useEffect(() => {
+    async function fetchDashboardData() {
+      try {
+        const [recipesResponse, collectionsResponse] = await Promise.all([
+          fetch("/api/recipes/saved"),
+          fetch("/api/collections"),
+        ])
+
+        const recipesData = await recipesResponse.json()
+        const collectionsData = await collectionsResponse.json()
+
+        if (!recipesResponse.ok) {
+          throw new Error(recipesData.error || "Unable to load recipes.")
+        }
+
+        if (!collectionsResponse.ok) {
+          throw new Error(
+            collectionsData.error || "Unable to load collections.",
+          )
+        }
+
+        const recipes = Array.isArray(recipesData)
+          ? recipesData
+          : (recipesData.savedRecipes ?? recipesData.recipes ?? [])
+
+        setSavedRecipes(recipes)
+        setCollections(collectionsData.collections)
+      } catch (error) {
+        console.error("Dashboard loading error:", error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchDashboardData()
+  }, [])
+
   const greeting = useMemo(getGreeting, [])
+  const [showCreateForm, setShowCreateForm] = useState(false)
+  const [collectionName, setCollectionName] = useState("")
+  const [creatingCollection, setCreatingCollection] = useState(false)
+  const [collectionError, setCollectionError] = useState("")
+  async function handleCreateCollection() {
+    const name = collectionName.trim()
+
+    if (!name) {
+      setCollectionError("Please enter a collection name.")
+      return
+    }
+
+    setCreatingCollection(true)
+    setCollectionError("")
+
+    try {
+      const response = await fetch("/api/collections", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || "Unable to create collection.")
+      }
+
+      setCollections((current) => [...current, data.collection])
+      setCollectionName("")
+      setShowCreateForm(false)
+    } catch (error) {
+      setCollectionError(
+        error instanceof Error ? error.message : "Unable to create collection.",
+      )
+    } finally {
+      setCreatingCollection(false)
+    }
+  }
 
   return (
     <div className='bg-cream text-ink font-lora'>
@@ -153,100 +182,149 @@ export default function Dashboard() {
           />
         </div>
 
-        {/* stats */}
+        {/* stats + collections */}
         <div className='flex flex-wrap gap-4 mb-12'>
-          {STATS.map(({ href, ...s }) => (
+          <Link
+            href='/recipes'
+            className='flex-1 min-w-[190px] transition hover:-translate-y-0.5'
+          >
+            <StatCard
+              label='Recipes saved'
+              value={savedRecipes.length}
+              icon={BookOpen}
+            />
+          </Link>
+
+          <Link
+            href='/favorites'
+            className='flex-1 min-w-[190px] transition hover:-translate-y-0.5'
+          >
+            <StatCard label='Favorites' value={favorites.length} icon={Heart} />
+          </Link>
+
+          {collections.length > 0 && (
             <Link
-              key={s.label}
-              href={href}
-              className='rounded-xl transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+              href='/collections'
+              className='flex-1 min-w-[190px] transition hover:-translate-y-0.5'
             >
-              <StatCard {...s} />
+              <StatCard
+                label='Collections'
+                value={collections.length}
+                icon={Folder}
+              />
             </Link>
-          ))}
+          )}
+
+          <button
+            type='button'
+            onClick={() => {
+              setShowCreateForm((prev) => !prev)
+              setCollectionError("")
+            }}
+            className='flex-1 min-w-[190px] flex items-center gap-4 rounded-2xl px-6 py-5 bg-card border border-dashed border-line transition hover:-translate-y-0.5 hover:border-terra'
+          >
+            <div className='w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 bg-sage-pale'>
+              <Plus size={19} className='text-sage-deep' />
+            </div>
+            <div className='text-left'>
+              <div className='font-fraunces font-semibold text-[17px]'>
+                New collection
+              </div>
+              <div className='text-[12.5px] mt-1 text-ink-soft font-inter'>
+                Organize your recipes
+              </div>
+            </div>
+          </button>
         </div>
 
-        {/* categories */}
-        <div className='flex items-center gap-2.5 flex-wrap mb-12'>
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              className='text-[13px] font-medium rounded-full px-4 py-2 bg-sage-pale text-sage-deep font-inter'
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
+        {showCreateForm && (
+          <form
+            onSubmit={handleCreateCollection}
+            className='mb-12 rounded-2xl bg-card p-5 border border-line'
+          >
+            <h3 className='font-fraunces font-semibold text-[17px] mb-3'>
+              Create a collection
+            </h3>
 
-        {/* recently added */}
-        {/* <div className='mb-12'>
-          <div className='flex items-center justify-between mb-5'>
-            <h2
-              style={{
-                fontFamily: "Fraunces, serif",
-                fontWeight: 600,
-                fontSize: 21,
-                margin: 0,
-              }}
-            >
-              Recently added
-            </h2>
-            <a
-              className='flex items-center gap-1 text-[13.5px] font-semibold cursor-pointer'
-              style={{
-                color: COLORS.terraDeep,
-                fontFamily: "Inter, sans-serif",
-              }}
-            >
-              View all <ChevronRight size={14} />
-            </a>
-          </div>
-          <div className='flex gap-5 overflow-x-auto pb-2'>
-            {RECENT.map((r) => (
-              <RecipeCard key={r.title} {...r} />
-            ))}
-          </div>
-        </div> */}
+            <div className='flex flex-col sm:flex-row gap-3'>
+              <input
+                autoFocus
+                type='text'
+                value={collectionName}
+                onChange={(e) => setCollectionName(e.target.value)}
+                placeholder='e.g. Weeknight Dinners'
+                maxLength={50}
+                className='flex-1 min-w-0 rounded-xl border border-line bg-cream px-4 py-3 text-[13px] font-inter outline-none focus:border-terra'
+              />
 
-        {/* favorites + suggestion */}
+              <button
+                type='submit'
+                disabled={creatingCollection || !collectionName.trim()}
+                className='rounded-xl bg-terra text-light px-5 py-3 text-[13px] font-semibold font-inter disabled:opacity-50'
+              >
+                {creatingCollection ? "Creating..." : "Create"}
+              </button>
+            </div>
+
+            {collectionError && (
+              <p className='text-sm text-red-700 mt-3 font-inter'>
+                {collectionError}
+              </p>
+            )}
+          </form>
+        )}
+
+        {/* recently added + suggestion */}
         <div className='grid md:grid-cols-[1.3fr_1fr] gap-8'>
           <div>
             <div className='flex items-center justify-between mb-5'>
               <h2 className='font-fraunces font-semibold text-[21px] m-0'>
-                Your favorites
+                Recently added
               </h2>
-              <a className='flex items-center gap-1 text-[13.5px] font-semibold cursor-pointer text-terra-deep font-inter'>
+
+              <Link
+                href='/recipes?sort=recent'
+                className='flex items-center gap-1 text-[13.5px] font-semibold text-terra-deep font-inter'
+              >
                 View all <ChevronRight size={14} />
-              </a>
+              </Link>
             </div>
+
             <div className='flex flex-col gap-3'>
-              {FAVORITES.map((f) => (
-                <div
-                  key={f.title}
-                  className='flex items-center gap-4 rounded-2xl px-4 py-3 cursor-pointer bg-card shadow-[0_2px_0_rgba(59,46,34,0.05),0_10px_28px_rgba(59,46,34,0.09)]'
-                >
-                  <svg
-                    width='48'
-                    height='48'
-                    viewBox='0 0 48 48'
-                    className='rounded-[10px] flex-shrink-0'
+              {recentRecipes.length > 0 ? (
+                recentRecipes.map((saved) => (
+                  <Link
+                    key={saved.id}
+                    href={`/recipes/${saved.recipe.id}`}
+                    className='flex items-center gap-4 rounded-2xl px-4 py-3 bg-card shadow-[0_2px_0_rgba(59,46,34,0.05),0_10px_28px_rgba(59,46,34,0.09)] transition hover:-translate-y-0.5'
                   >
-                    <rect width='48' height='48' rx='10' fill={f.fill} />
-                  </svg>
-                  <div className='flex-1 min-w-0'>
-                    <h4 className='font-fraunces font-semibold text-[15px] mb-[2px]'>
-                      {f.title}
-                    </h4>
-                    <p className='text-[12px] text-ink-faint font-inter'>
-                      {f.meta}
-                    </p>
-                  </div>
-                  <Heart
-                    className='text-terra w-[17px] h-[17px]'
-                    fill='currentColor'
-                  />
-                </div>
-              ))}
+                    {saved.recipe.image ? (
+                      <img
+                        src={saved.recipe.image}
+                        alt={saved.recipe.name}
+                        className='w-12 h-12 rounded-[10px] object-cover flex-shrink-0'
+                      />
+                    ) : (
+                      <div className='w-12 h-12 rounded-[10px] bg-sage-pale flex items-center justify-center flex-shrink-0'>
+                        <BookOpen size={19} className='text-sage-deep' />
+                      </div>
+                    )}
+
+                    <div className='flex-1 min-w-0'>
+                      <h4 className='font-fraunces font-semibold text-[15px] mb-[2px] truncate'>
+                        {saved.recipe.name}
+                      </h4>
+                      <p className='text-[12px] text-ink-faint font-inter'>
+                        {saved.recipe.prepTime || "Saved recipe"}
+                      </p>
+                    </div>
+                  </Link>
+                ))
+              ) : (
+                <p className='text-sm text-ink-soft font-inter py-4'>
+                  Your recently saved recipes will appear here.
+                </p>
+              )}
             </div>
           </div>
 

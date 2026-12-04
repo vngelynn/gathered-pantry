@@ -1,0 +1,424 @@
+[
+  {
+    "id": "schema.public",
+    "label": "Create schema \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"public\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"public\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.recipes",
+    "label": "Create table \"recipes\"",
+    "summary": "Creates table \"recipes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "recipes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"recipes\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"recipes\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"recipes\"",
+        "sql": "CREATE TABLE \"public\".\"recipes\" (\n  \"cookTime\" text,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"image\" text,\n  \"ingredients\" json NOT NULL,\n  \"instructions\" json NOT NULL,\n  \"name\" text NOT NULL,\n  \"prepTime\" text,\n  \"servings\" int4,\n  \"totalTime\" text,\n  \"updatedAt\" timestamptz NOT NULL,\n  \"url\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"recipes\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"recipes\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.saved_recipes",
+    "label": "Create table \"saved_recipes\"",
+    "summary": "Creates table \"saved_recipes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "saved_recipes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"saved_recipes\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"saved_recipes\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"saved_recipes\"",
+        "sql": "CREATE TABLE \"public\".\"saved_recipes\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"notes\" text,\n  \"recipeId\" int4 NOT NULL,\n  \"userId\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"saved_recipes\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"saved_recipes\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.users",
+    "label": "Create table \"users\"",
+    "summary": "Creates table \"users\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"users\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"users\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"users\"",
+        "sql": "CREATE TABLE \"public\".\"users\" (\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"email\" text NOT NULL,\n  \"id\" text NOT NULL,\n  \"passwordHash\" text,\n  \"updatedAt\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"users\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"users\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.recipes.recipes_url_key",
+    "label": "Add unique constraint on \"recipes\" (url)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "recipes_url_key",
+        "table": "recipes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"recipes_url_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "recipes_url_key",
+          "public",
+          "\"public\".\"recipes\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"recipes_url_key\"",
+        "sql": "ALTER TABLE \"public\".\"recipes\" ADD CONSTRAINT \"recipes_url_key\" UNIQUE (\"url\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"recipes_url_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "recipes_url_key",
+          "public",
+          "\"public\".\"recipes\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.saved_recipes.saved_recipes_userId_recipeId_key",
+    "label": "Add unique constraint on \"saved_recipes\" (userId, recipeId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "saved_recipes_userId_recipeId_key",
+        "table": "saved_recipes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"saved_recipes_userId_recipeId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "saved_recipes_userId_recipeId_key",
+          "public",
+          "\"public\".\"saved_recipes\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"saved_recipes_userId_recipeId_key\"",
+        "sql": "ALTER TABLE \"public\".\"saved_recipes\" ADD CONSTRAINT \"saved_recipes_userId_recipeId_key\" UNIQUE (\"userId\", \"recipeId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"saved_recipes_userId_recipeId_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "saved_recipes_userId_recipeId_key",
+          "public",
+          "\"public\".\"saved_recipes\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.users.users_email_key",
+    "label": "Add unique constraint on \"users\" (email)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "users_email_key",
+        "table": "users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"users_email_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "users_email_key",
+          "public",
+          "\"public\".\"users\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"users_email_key\"",
+        "sql": "ALTER TABLE \"public\".\"users\" ADD CONSTRAINT \"users_email_key\" UNIQUE (\"email\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"users_email_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "users_email_key",
+          "public",
+          "\"public\".\"users\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.saved_recipes.saved_recipes_recipeId_idx_037d8d32",
+    "label": "Create index \"saved_recipes_recipeId_idx_037d8d32\" on \"saved_recipes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "saved_recipes_recipeId_idx_037d8d32",
+        "table": "saved_recipes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"saved_recipes_recipeId_idx_037d8d32\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"saved_recipes_recipeId_idx_037d8d32\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"saved_recipes_recipeId_idx_037d8d32\"",
+        "sql": "CREATE INDEX \"saved_recipes_recipeId_idx_037d8d32\" ON \"public\".\"saved_recipes\" (\"recipeId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"saved_recipes_recipeId_idx_037d8d32\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"saved_recipes_recipeId_idx_037d8d32\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.saved_recipes.saved_recipes_userId_idx_a489d58a",
+    "label": "Create index \"saved_recipes_userId_idx_a489d58a\" on \"saved_recipes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "saved_recipes_userId_idx_a489d58a",
+        "table": "saved_recipes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"saved_recipes_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"saved_recipes_userId_idx_a489d58a\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"saved_recipes_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"saved_recipes_userId_idx_a489d58a\" ON \"public\".\"saved_recipes\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"saved_recipes_userId_idx_a489d58a\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"saved_recipes_userId_idx_a489d58a\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.saved_recipes.saved_recipes_userId_fkey",
+    "label": "Add foreign key \"saved_recipes_userId_fkey\" on \"saved_recipes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "saved_recipes_userId_fkey",
+        "table": "saved_recipes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"saved_recipes_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "saved_recipes_userId_fkey",
+          "public",
+          "\"public\".\"saved_recipes\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"saved_recipes_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"saved_recipes\"\nADD CONSTRAINT \"saved_recipes_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"users\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"saved_recipes_userId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "saved_recipes_userId_fkey",
+          "public",
+          "\"public\".\"saved_recipes\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.saved_recipes.saved_recipes_recipeId_fkey",
+    "label": "Add foreign key \"saved_recipes_recipeId_fkey\" on \"saved_recipes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "saved_recipes_recipeId_fkey",
+        "table": "saved_recipes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"saved_recipes_recipeId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "saved_recipes_recipeId_fkey",
+          "public",
+          "\"public\".\"saved_recipes\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"saved_recipes_recipeId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"saved_recipes\"\nADD CONSTRAINT \"saved_recipes_recipeId_fkey\"\nFOREIGN KEY (\"recipeId\")\nREFERENCES \"public\".\"recipes\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"saved_recipes_recipeId_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "saved_recipes_recipeId_fkey",
+          "public",
+          "\"public\".\"saved_recipes\""
+        ]
+      }
+    ]
+  }
+]

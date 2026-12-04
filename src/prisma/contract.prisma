@@ -40,7 +40,30 @@ model SavedRecipe {
   recipeId  Int
   notes     String?
   createdAt DateTime @default(now())
+  isFavorite Boolean @default(false)
 
   @@unique([userId, recipeId])
   @@map("saved_recipes")
+}
+
+
+model Collection {
+  id        Int      @id @default(autoincrement())
+  name      String
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt temporal.updatedAt()
+
+  @@unique([userId, name])
+  @@map("collections")
+}
+
+model CollectionRecipe {
+  id            Int      @id @default(autoincrement())
+  collectionId  Int
+  savedRecipeId Int
+  createdAt     DateTime @default(now())
+
+  @@unique([collectionId, savedRecipeId])
+  @@map("collection_recipes")
 }
