@@ -66,7 +66,15 @@ export default function RecipeDisplay({ recipe }: { recipe: Recipe }) {
           </h1>
 
           <p className='text-sm text-ink-soft font-inter break-words'>
-            clipped from <span className='font-semibold text-ink'>{url}</span>
+            clipped from{" "}
+            <a
+              className='font-semibold text-ink'
+              target='_blank'
+              rel='noopener noreferrer'
+              href={url}
+            >
+              {url}
+            </a>
           </p>
         </div>
       </div>
