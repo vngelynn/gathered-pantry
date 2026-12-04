@@ -756,9 +756,12 @@ export default function Home() {
             simple, organized, and always within reach.
           </p>
           <div className='flex gap-3.5 flex-wrap mb-4'>
-            <button className='px-6 py-3.5 rounded-[9px] text-[15px] font-semibold bg-terra text-light font-inter hover:bg-terra-deep'>
+            <Link
+              href='/signup'
+              className='px-6 py-3.5 rounded-[9px] text-[15px] font-semibold bg-terra text-light font-inter hover:bg-terra-deep'
+            >
               Create your free account
-            </button>
+            </Link>
             <button
               className='px-6 py-3.5 rounded-[9px] text-[15px] font-semibold'
               style={{
