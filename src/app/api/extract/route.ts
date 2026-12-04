@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { extractRecipe } from "../../../lib/recipeExtractor"
 import { db } from "@/prisma/db"
+import { auth } from "@/auth"
 
 export async function POST(request: Request) {
   try {
@@ -14,7 +15,6 @@ export async function POST(request: Request) {
       )
     }
 
-    // Validate the URL
     let parsedUrl: URL
 
     try {
@@ -33,29 +33,36 @@ export async function POST(request: Request) {
       )
     }
 
-    // 1. Check whether the recipe already exists in the database
-    const existingRecipe = await db.orm.public.Recipe.first({
-      url,
-    })
+    const existingRecipe = await db.orm.public.Recipe.first({ url })
 
-    // 2. Return the existing recipe if found
     if (existingRecipe) {
-      console.log("Recipe found in database:", existingRecipe.name)
+      const session = await auth()
+      const userId = session?.user?.id
+
+      let isSaved = false
+
+      if (userId) {
+        const savedRecipe = await db.orm.public.SavedRecipe.first({
+          userId,
+          recipeId: existingRecipe.id,
+        })
+
+        isSaved = !!savedRecipe
+      }
 
       return NextResponse.json({
         recipe: existingRecipe,
         source: "database",
+        isSaved,
       })
     }
-
-    // 3. Otherwise, extract the recipe from the website
-    console.log("Recipe not found in database. Extracting:", url)
 
     const extractedRecipe = await extractRecipe(url)
 
     return NextResponse.json({
       recipe: extractedRecipe,
       source: "extraction",
+      isSaved: false,
     })
   } catch (error) {
     console.error("Recipe extraction error:", error)

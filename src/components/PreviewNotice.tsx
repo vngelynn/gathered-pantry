@@ -62,16 +62,18 @@ export default function PreviewNotice({
           ? "This recipe is already in your collection. You can access it anytime from your saved recipes."
           : "Save this recipe to access it later. Otherwise, if you leave this page, you'll need to import the recipe URL again."}
       </p>
-      <div className='flex gap-2.5'>
-        <button
-          onClick={handleSave}
-          disabled={isSaving || success}
-          className='font-semibold text-[13.5px] rounded-lg px-4.5 py-2.5 bg-terra text-[#FBF3E9] font-inter'
-        >
-          {isSaving ? "Saving..." : success ? "Saved!" : "Save Recipe"}
-        </button>
-        {error && <p className='text-red-600 text-sm mt-2'>{error}</p>}
-      </div>
+      {!isSaved && (
+        <div className='flex gap-2.5'>
+          <button
+            onClick={handleSave}
+            disabled={isSaving || success}
+            className='font-semibold text-[13.5px] rounded-lg px-4.5 py-2.5 bg-terra text-[#FBF3E9] font-inter'
+          >
+            {isSaving ? "Saving..." : success ? "Saved!" : "Save Recipe"}
+          </button>
+          {error && <p className='text-red-600 text-sm mt-2'>{error}</p>}
+        </div>
+      )}
     </div>
   )
 }
