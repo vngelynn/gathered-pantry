@@ -2,7 +2,16 @@
 
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import { Search, Clock, BookOpen, Heart } from "lucide-react"
+import {
+  Search,
+  Clock,
+  BookOpen,
+  Heart,
+  FolderPlus,
+  Check,
+  ChevronDown,
+  Plus,
+} from "lucide-react"
 
 type Recipe = {
   id: number
@@ -22,8 +31,14 @@ type SavedRecipe = {
   recipe: Recipe
 }
 
+type Collection = {
+  id: number
+  name: string
+}
+
 export default function RecipesPage() {
   const [recipes, setRecipes] = useState<SavedRecipe[]>([])
+  const [collections, setCollections] = useState<Collection[]>([])
   const [search, setSearch] = useState("")
   const [sort, setSort] = useState("recent")
   const [showFavorites, setShowFavorites] = useState(false)
@@ -31,18 +46,44 @@ export default function RecipesPage() {
   const [savingFavorite, setSavingFavorite] = useState<number | null>(null)
   const [error, setError] = useState("")
   const [favoriteError, setFavoriteError] = useState("")
+  const [showCreateCollection, setShowCreateCollection] = useState(false)
+  const [newCollectionName, setNewCollectionName] = useState("")
+  const [creatingCollection, setCreatingCollection] = useState(false)
+
+  const [openCollectionFor, setOpenCollectionFor] = useState<number | null>(
+    null,
+  )
+  const [addingToCollection, setAddingToCollection] = useState<string | null>(
+    null,
+  )
+  const [collectionStatus, setCollectionStatus] = useState<
+    Record<string, "added" | "existing">
+  >({})
+  const [collectionError, setCollectionError] = useState("")
 
   useEffect(() => {
-    const fetchSavedRecipes = async () => {
+    const fetchData = async () => {
       try {
-        const response = await fetch("/api/recipes/saved")
-        const data = await response.json()
+        const [recipesResponse, collectionsResponse] = await Promise.all([
+          fetch("/api/recipes/saved"),
+          fetch("/api/collections"),
+        ])
 
-        if (!response.ok) {
-          throw new Error(data.error || "Unable to load saved recipes.")
+        const recipesData = await recipesResponse.json()
+        const collectionsData = await collectionsResponse.json()
+
+        if (!recipesResponse.ok) {
+          throw new Error(recipesData.error || "Unable to load saved recipes.")
         }
 
-        setRecipes(data.recipes)
+        if (!collectionsResponse.ok) {
+          throw new Error(
+            collectionsData.error || "Unable to load collections.",
+          )
+        }
+
+        setRecipes(recipesData.recipes ?? [])
+        setCollections(collectionsData.collections ?? [])
       } catch (error) {
         setError(
           error instanceof Error
@@ -54,7 +95,7 @@ export default function RecipesPage() {
       }
     }
 
-    fetchSavedRecipes()
+    fetchData()
   }, [])
 
   const toggleFavorite = async (saved: SavedRecipe) => {
@@ -95,6 +136,94 @@ export default function RecipesPage() {
       )
     } finally {
       setSavingFavorite(null)
+    }
+  }
+
+  const addToCollection = async (
+    savedRecipeId: number,
+    collectionId: number,
+  ) => {
+    const key = `${savedRecipeId}-${collectionId}`
+
+    setAddingToCollection(key)
+    setCollectionError("")
+
+    try {
+      const response = await fetch(`/api/collections/${collectionId}/recipes`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ savedRecipeId }),
+      })
+
+      const data = await response.json()
+
+      if (response.status === 409) {
+        setCollectionStatus((current) => ({
+          ...current,
+          [key]: "existing",
+        }))
+        return
+      }
+
+      if (!response.ok) {
+        throw new Error(data.error || "Unable to add recipe to collection.")
+      }
+
+      setCollectionStatus((current) => ({
+        ...current,
+        [key]: "added",
+      }))
+    } catch (error) {
+      setCollectionError(
+        error instanceof Error
+          ? error.message
+          : "Unable to add recipe to collection.",
+      )
+    } finally {
+      setAddingToCollection(null)
+    }
+  }
+
+  const createCollectionFromRecipe = async (savedRecipeId: number) => {
+    const name = newCollectionName.trim()
+
+    if (!name) {
+      setCollectionError("Please enter a collection name.")
+      return
+    }
+
+    setCreatingCollection(true)
+    setCollectionError("")
+
+    try {
+      const response = await fetch("/api/collections", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || "Unable to create collection.")
+      }
+
+      const newCollection = data.collection
+
+      setCollections((current) => [...current, newCollection])
+
+      await addToCollection(savedRecipeId, newCollection.id)
+
+      setNewCollectionName("")
+      setShowCreateCollection(false)
+    } catch (error) {
+      setCollectionError(
+        error instanceof Error ? error.message : "Unable to create collection.",
+      )
+    } finally {
+      setCreatingCollection(false)
     }
   }
 
@@ -221,6 +350,12 @@ export default function RecipesPage() {
               </p>
             )}
 
+            {collectionError && (
+              <p className='text-sm text-red-700 mb-4' role='alert'>
+                {collectionError}
+              </p>
+            )}
+
             <p className='text-xs text-ink-soft mb-5'>
               {filteredRecipes.length}{" "}
               {filteredRecipes.length === 1 ? "recipe" : "recipes"}
@@ -240,6 +375,7 @@ export default function RecipesPage() {
               <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'>
                 {filteredRecipes.map((saved) => {
                   const recipe = saved.recipe
+                  const isCollectionOpen = openCollectionFor === saved.id
 
                   return (
                     <article
@@ -312,6 +448,138 @@ export default function RecipesPage() {
                           }
                         />
                       </button>
+
+                      {collections.length > 0 && (
+                        <div className='px-5 pb-5 relative'>
+                          <button
+                            type='button'
+                            onClick={() => {
+                              setOpenCollectionFor(
+                                openCollectionFor === saved.id
+                                  ? null
+                                  : saved.id,
+                              )
+                              setShowCreateCollection(false)
+                              setNewCollectionName("")
+                              setCollectionError("")
+                            }}
+                            aria-expanded={isCollectionOpen}
+                            className='w-full flex items-center justify-center gap-2 rounded-lg border border-[#D9CDBB] bg-[#F3E9D9] hover:bg-[#ECDFC6] px-3 py-2.5 text-xs font-semibold text-ink-soft transition-colors'
+                          >
+                            <FolderPlus size={15} />
+                            Add to collection
+                            <ChevronDown
+                              size={14}
+                              className={`transition-transform ${
+                                isCollectionOpen ? "rotate-180" : ""
+                              }`}
+                            />
+                          </button>
+
+                          {isCollectionOpen && (
+                            <div className='mt-2 rounded-lg border border-[#E4D8C7] bg-[#FBF6EB] p-3 space-y-2'>
+                              <p className='text-[11px] text-ink-soft mb-2'>
+                                Choose a collection
+                              </p>
+
+                              {collections.map((collection) => {
+                                const key = `${saved.id}-${collection.id}`
+                                const status = collectionStatus[key]
+                                const isAdding = addingToCollection === key
+
+                                return (
+                                  <button
+                                    key={collection.id}
+                                    type='button'
+                                    disabled={isAdding || !!status}
+                                    onClick={() =>
+                                      addToCollection(saved.id, collection.id)
+                                    }
+                                    className='w-full flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-xs hover:bg-[#F3E9D9] disabled:opacity-70'
+                                  >
+                                    <span>{collection.name}</span>
+
+                                    {isAdding ? (
+                                      <span className='text-ink-soft'>
+                                        Adding...
+                                      </span>
+                                    ) : status ? (
+                                      <span className='flex items-center gap-1 text-sage-deep'>
+                                        <Check size={14} />
+                                        {status === "added"
+                                          ? "Added"
+                                          : "Already added"}
+                                      </span>
+                                    ) : (
+                                      <span className='text-terra-deep'>
+                                        Add
+                                      </span>
+                                    )}
+                                  </button>
+                                )
+                              })}
+                              <div className='border-t border-[#E4D8C7] pt-2 mt-2'>
+                                {!showCreateCollection ? (
+                                  <button
+                                    type='button'
+                                    onClick={() => {
+                                      setShowCreateCollection(true)
+                                      setCollectionError("")
+                                    }}
+                                    className='flex items-center gap-2 px-2 py-2 text-xs font-semibold text-terra-deep hover:text-terra'
+                                  >
+                                    <Plus size={14} />
+                                    Create new collection
+                                  </button>
+                                ) : (
+                                  <div className='space-y-2'>
+                                    <input
+                                      type='text'
+                                      value={newCollectionName}
+                                      onChange={(e) =>
+                                        setNewCollectionName(e.target.value)
+                                      }
+                                      placeholder='Collection name'
+                                      maxLength={50}
+                                      className='w-full rounded-md border border-[#D9CDBB] bg-[#FBF6EB] px-3 py-2 text-xs outline-none focus:border-terra'
+                                    />
+
+                                    <div className='flex gap-2'>
+                                      <button
+                                        type='button'
+                                        onClick={() =>
+                                          createCollectionFromRecipe(saved.id)
+                                        }
+                                        disabled={
+                                          creatingCollection ||
+                                          !newCollectionName.trim()
+                                        }
+                                        className='rounded-md bg-terra px-3 py-2 text-xs font-semibold text-[#FBF3E9] disabled:opacity-50'
+                                      >
+                                        {creatingCollection
+                                          ? "Creating..."
+                                          : "Create"}
+                                      </button>
+
+                                      <button
+                                        type='button'
+                                        onClick={() => {
+                                          setShowCreateCollection(false)
+                                          setNewCollectionName("")
+                                          setCollectionError("")
+                                        }}
+                                        className='rounded-md px-3 py-2 text-xs text-ink-soft hover:bg-[#F3E9D9]'
+                                      >
+                                        Cancel
+                                      </button>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </article>
                   )
                 })}
