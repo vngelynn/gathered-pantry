@@ -42,7 +42,6 @@ export default function PreviewNotice({ recipe }: PreviewNoticeProps) {
       setIsSaving(false)
     }
   }
-  console.log(recipe)
   return (
     <div className='py-5 mb-20 border-t-[1.5px] border-b-[1.5px] border-dashed border-line-strong'>
       <div className='flex items-center gap-1.5 text-[11.5px] font-bold uppercase mb-2 tracking-[0.12em] text-terra-deep font-inter'>
