@@ -33,7 +33,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'7c847ed33a673bc6b7bb8dc0c2028c664caba64a75bfffecd4a4e3d0992438e5'>;
+  StorageHashBase<'a6534cad89f4277a4fc50f533a9f0b53540414a08ba9a6f5e49d1091d64bd219'>;
 export type ExecutionHash =
   ExecutionHashBase<'9250ca91518fff9604cdf43a2248ea75381d9bb231526c3756a6623bb7cd80a4'>;
 export type ProfileHash =
@@ -261,6 +261,7 @@ export type FieldOutputTypes = {
       readonly recipeId: CodecTypes['pg/int4@1']['output'];
       readonly notes: CodecTypes['pg/text@1']['output'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly isFavorite: CodecTypes['pg/bool@1']['output'];
     };
     readonly User: {
       readonly id: CodecTypes['pg/text@1']['output'];
@@ -293,6 +294,7 @@ export type FieldInputTypes = {
       readonly recipeId: CodecTypes['pg/int4@1']['input'];
       readonly notes: CodecTypes['pg/text@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly isFavorite: CodecTypes['pg/bool@1']['input'];
     };
     readonly User: {
       readonly id: CodecTypes['pg/text@1']['input'];
@@ -322,6 +324,7 @@ export type StorageColumnTypes = {
     readonly saved_recipes: {
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly id: CodecTypes['pg/int4@1']['output'];
+      readonly isFavorite: CodecTypes['pg/bool@1']['output'];
       readonly notes: CodecTypes['pg/text@1']['output'] | null;
       readonly recipeId: CodecTypes['pg/int4@1']['output'];
       readonly userId: CodecTypes['pg/text@1']['output'];
@@ -354,6 +357,7 @@ export type StorageColumnInputTypes = {
     readonly saved_recipes: {
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly id: CodecTypes['pg/int4@1']['input'];
+      readonly isFavorite: CodecTypes['pg/bool@1']['input'];
       readonly notes: CodecTypes['pg/text@1']['input'] | null;
       readonly recipeId: CodecTypes['pg/int4@1']['input'];
       readonly userId: CodecTypes['pg/text@1']['input'];
@@ -489,6 +493,15 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-temporal@1';
                   readonly nullable: false;
                   readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                };
+                readonly isFavorite: {
+                  readonly nativeType: 'bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
@@ -704,6 +717,10 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-temporal@1';
                 };
               };
+              readonly isFavorite: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
             };
             readonly relations: {
               readonly recipe: {
@@ -735,6 +752,7 @@ type ContractBase = Omit<
                 readonly recipeId: { readonly column: 'recipeId' };
                 readonly notes: { readonly column: 'notes' };
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly isFavorite: { readonly column: 'isFavorite' };
               };
             };
           };

@@ -184,6 +184,13 @@
                   "kind": "scalar"
                 }
               },
+              "isFavorite": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "notes": {
                 "nullable": true,
                 "type": {
@@ -245,6 +252,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "isFavorite": {
+                  "column": "isFavorite"
                 },
                 "notes": {
                   "column": "notes"
@@ -452,6 +462,15 @@
                   "nativeType": "int4",
                   "nullable": false
                 },
+                "isFavorite": {
+                  "codecId": "pg/bool@1",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nativeType": "bool",
+                  "nullable": false
+                },
                 "notes": {
                   "codecId": "pg/text@1",
                   "nativeType": "text",
@@ -589,7 +608,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "7c847ed33a673bc6b7bb8dc0c2028c664caba64a75bfffecd4a4e3d0992438e5"
+    "storageHash": "a6534cad89f4277a4fc50f533a9f0b53540414a08ba9a6f5e49d1091d64bd219"
   },
   "execution": {
     "executionHash": "9250ca91518fff9604cdf43a2248ea75381d9bb231526c3756a6623bb7cd80a4",

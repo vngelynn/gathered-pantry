@@ -9,7 +9,6 @@ model User {
   updatedAt    temporal.updatedAt()
 
   savedRecipes SavedRecipe[]
-  collections Collection[]
 
   @@map("users")
 }
@@ -42,7 +41,6 @@ model SavedRecipe {
   notes     String?
   createdAt DateTime @default(now())
   isFavorite Boolean @default(false)
-  collections CollectionRecipe[]
 
   @@unique([userId, recipeId])
   @@map("saved_recipes")
