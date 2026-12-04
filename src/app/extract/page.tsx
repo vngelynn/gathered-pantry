@@ -13,6 +13,7 @@ export default function ExtractPage() {
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
   const [extracted, setExtracted] = useState(false)
+  const [isSaved, setIsSaved] = useState(false)
   const recipeRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -29,6 +30,7 @@ export default function ExtractPage() {
     setExtracted(false)
     setError("")
     setRecipe(null)
+    setIsSaved(false)
 
     try {
       const response = await fetch("/api/extract", {
@@ -52,6 +54,7 @@ export default function ExtractPage() {
       }
 
       setRecipe(data.recipe)
+      setIsSaved(data.isSaved)
       setExtracted(true)
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error))
@@ -93,7 +96,11 @@ export default function ExtractPage() {
 
         {recipe && (
           <div ref={recipeRef} className='scroll-mt-6'>
-            <PreviewNotice recipe={recipe} />
+            <PreviewNotice
+              recipe={recipe}
+              isSaved={isSaved}
+              onSaved={() => setIsSaved(true)}
+            />
             <RecipeDisplay recipe={recipe} />
           </div>
         )}

@@ -5,12 +5,19 @@ import type { Recipe } from "./types"
 
 type PreviewNoticeProps = {
   recipe: Recipe
+  isSaved: boolean
+  onSaved: () => void
 }
 
-export default function PreviewNotice({ recipe }: PreviewNoticeProps) {
+export default function PreviewNotice({
+  recipe,
+  isSaved,
+  onSaved,
+}: PreviewNoticeProps) {
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState("")
   const [success, setSuccess] = useState(false)
+
   const handleSave = async () => {
     try {
       setIsSaving(true)
@@ -32,6 +39,7 @@ export default function PreviewNotice({ recipe }: PreviewNoticeProps) {
       }
 
       setSuccess(true)
+      onSaved()
     } catch (error) {
       setError(
         error instanceof Error
@@ -42,15 +50,17 @@ export default function PreviewNotice({ recipe }: PreviewNoticeProps) {
       setIsSaving(false)
     }
   }
+
   return (
     <div className='py-5 mb-20 border-t-[1.5px] border-b-[1.5px] border-dashed border-line-strong'>
       <div className='flex items-center gap-1.5 text-[11.5px] font-bold uppercase mb-2 tracking-[0.12em] text-terra-deep font-inter'>
         <Eye size={13} />
-        Unsaved preview
+        {isSaved ? "Already saved!" : "Unsaved preview"}
       </div>
       <p className='text-[14.5px] mb-4 text-ink-soft font-inter'>
-        Save this recipe to access it later. Otherwise, if you leave this page,
-        you'll need to import the recipe URL again.
+        {isSaved
+          ? "This recipe is already in your collection. You can access it anytime from your saved recipes."
+          : "Save this recipe to access it later. Otherwise, if you leave this page, you'll need to import the recipe URL again."}
       </p>
       <div className='flex gap-2.5'>
         <button
