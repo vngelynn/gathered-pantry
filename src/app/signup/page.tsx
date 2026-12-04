@@ -24,8 +24,7 @@ export default function SignUpPage() {
     setLoading(true)
 
     try {
-      // Create the database account
-      const response = await fetch("/api/register", {
+      const response = await fetch("/api/auth/register", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -110,14 +109,6 @@ export default function SignUpPage() {
               </button>
             }
           />
-
-          <button
-            type='button'
-            onClick={() => setShowPassword((s) => !s)}
-            className='mb-4 text-xs text-terra-deep hover:underline'
-          >
-            {showPassword ? "Hide password" : "Show password"}
-          </button>
 
           {error && (
             <p role='alert' className='mb-4 text-sm text-red-700'>
