@@ -1,6 +1,48 @@
+"use client"
 import { Eye } from "lucide-react"
+import { useState } from "react"
+import type { Recipe } from "./types"
 
-export default function PreviewNotice() {
+type PreviewNoticeProps = {
+  recipe: Recipe
+}
+
+export default function PreviewNotice({ recipe }: PreviewNoticeProps) {
+  const [isSaving, setIsSaving] = useState(false)
+  const [error, setError] = useState("")
+  const [success, setSuccess] = useState(false)
+  const handleSave = async () => {
+    try {
+      setIsSaving(true)
+      setError("")
+      setSuccess(false)
+
+      const response = await fetch("/api/recipes/save", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ recipe }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || "Unable to save recipe.")
+      }
+
+      setSuccess(true)
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Please try again.",
+      )
+    } finally {
+      setIsSaving(false)
+    }
+  }
+  console.log(recipe)
   return (
     <div className='py-5 mb-20 border-t-[1.5px] border-b-[1.5px] border-dashed border-line-strong'>
       <div className='flex items-center gap-1.5 text-[11.5px] font-bold uppercase mb-2 tracking-[0.12em] text-terra-deep font-inter'>
@@ -13,11 +55,13 @@ export default function PreviewNotice() {
       </p>
       <div className='flex gap-2.5'>
         <button
-          //   onClick={handleSave}
+          onClick={handleSave}
+          disabled={isSaving || success}
           className='font-semibold text-[13.5px] rounded-lg px-4.5 py-2.5 bg-terra text-[#FBF3E9] font-inter'
         >
-          Save Recipe
+          {isSaving ? "Saving..." : success ? "Saved!" : "Save Recipe"}
         </button>
+        {error && <p className='text-red-600 text-sm mt-2'>{error}</p>}
       </div>
     </div>
   )

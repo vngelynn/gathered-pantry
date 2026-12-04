@@ -93,7 +93,7 @@ export default function ExtractPage() {
 
         {recipe && (
           <div ref={recipeRef} className='scroll-mt-6'>
-            <PreviewNotice />
+            <PreviewNotice recipe={recipe} />
             <RecipeDisplay recipe={recipe} />
           </div>
         )}
