@@ -208,7 +208,7 @@ export default function Dashboard() {
               className='flex-1 min-w-[190px] transition hover:-translate-y-0.5'
             >
               <StatCard
-                label='Collections'
+                label={`Collection${collections.length !== 1 ? "s" : ""}`}
                 value={collections.length}
                 icon={Folder}
               />
