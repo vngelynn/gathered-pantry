@@ -456,26 +456,45 @@ export default function RecipesPage() {
 
                 <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'>
                   {collections.map((collection) => (
-                    <Link
+                    <div
                       key={collection.id}
-                      href={`/recipes/collections/${collection.id}`}
-                      className='group rounded-xl overflow-hidden bg-[#FBF6EB] border border-[#E4D8C7] hover:shadow-md transition-all'
+                      className='group relative rounded-xl overflow-hidden bg-[#FBF6EB] border border-[#E4D8C7] hover:shadow-md transition-all'
                     >
-                      <div className='aspect-[4/3] bg-[#ECDFC6] flex items-center justify-center'>
-                        <div className='w-16 h-16 rounded-full bg-[#FBF6EB]/70 flex items-center justify-center'>
-                          <Folder size={32} className='text-terra' />
+                      <Link
+                        href={`/recipes/collections/${collection.id}`}
+                        className='block'
+                      >
+                        <div className='aspect-[4/3] bg-[#ECDFC6] flex items-center justify-center'>
+                          <div className='w-16 h-16 rounded-full bg-[#FBF6EB]/70 flex items-center justify-center'>
+                            <Folder size={32} className='text-terra' />
+                          </div>
                         </div>
-                      </div>
 
-                      <div className='p-5'>
-                        <h3 className='font-semibold text-lg group-hover:text-terra-deep transition-colors'>
-                          {collection.name}
-                        </h3>
-                        <p className='text-xs text-ink-soft mt-2'>
-                          View collection
-                        </p>
-                      </div>
-                    </Link>
+                        <div className='p-5'>
+                          <h3 className='font-semibold text-lg group-hover:text-terra-deep transition-colors'>
+                            {collection.name}
+                          </h3>
+                          <p className='text-xs text-ink-soft mt-2'>
+                            View collection
+                          </p>
+                        </div>
+                      </Link>
+
+                      <button
+                        type='button'
+                        onClick={() => handleDeleteCollection(collection)}
+                        disabled={deletingCollection === collection.id}
+                        className='absolute top-3 right-3 z-10 p-2 rounded-full bg-[#FBF6EB] text-ink-soft hover:text-red-600 hover:bg-white transition-colors disabled:opacity-50'
+                        aria-label={`Delete ${collection.name}`}
+                        title='Delete collection'
+                      >
+                        {deletingCollection === collection.id ? (
+                          <span className='text-xs'>...</span>
+                        ) : (
+                          <Trash2 size={16} />
+                        )}
+                      </button>
+                    </div>
                   ))}
 
                   <div className='rounded-xl border border-dashed border-[#C99A4E] bg-[#FBF6EB] p-5 flex flex-col justify-center min-h-[220px]'>
