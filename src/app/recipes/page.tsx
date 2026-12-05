@@ -12,6 +12,7 @@ import {
   Check,
   ChevronDown,
   Plus,
+  Trash2,
 } from "lucide-react"
 
 type Recipe = {
@@ -42,13 +43,24 @@ export default function RecipesPage() {
   const [collections, setCollections] = useState<Collection[]>([])
   const [search, setSearch] = useState("")
   const [sort, setSort] = useState("recent")
-  const [activeTab, setActiveTab] = useState<
-    "all" | "favorites" | "collections"
-  >("all")
   const [loading, setLoading] = useState(true)
   const [savingFavorite, setSavingFavorite] = useState<number | null>(null)
   const [error, setError] = useState("")
   const [favoriteError, setFavoriteError] = useState("")
+  const [deletingCollection, setDeletingCollection] = useState<number | null>(
+    null,
+  )
+
+  const [activeTab, setActiveTab] = useState<
+    "all" | "favorites" | "collections"
+  >("all")
+  useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get("tab")
+
+    if (tab === "collections" || tab === "favorites" || tab === "all") {
+      setActiveTab(tab)
+    }
+  }, [])
 
   const [showCreateCollection, setShowCreateCollection] = useState(false)
   const [newCollectionName, setNewCollectionName] = useState("")
@@ -265,6 +277,41 @@ export default function RecipesPage() {
       )
     } finally {
       setCreatingCollectionPage(false)
+    }
+  }
+
+  const handleDeleteCollection = async (collection: Collection) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${collection.name}"? Recipes saved in your pantry will not be deleted.`,
+    )
+
+    if (!confirmed) return
+
+    setDeletingCollection(collection.id)
+    setCollectionError("")
+
+    try {
+      const response = await fetch(`/api/collections/${collection.id}`, {
+        method: "DELETE",
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || "Unable to delete collection.")
+      }
+
+      setCollections((current) =>
+        current.filter((item) => item.id !== collection.id),
+      )
+    } catch (error) {
+      setCollectionError(
+        error instanceof Error
+          ? error.message
+          : "Unable to delete collection. Please try again.",
+      )
+    } finally {
+      setDeletingCollection(null)
     }
   }
 

@@ -120,7 +120,12 @@ export default function Dashboard() {
   const [collectionName, setCollectionName] = useState("")
   const [creatingCollection, setCreatingCollection] = useState(false)
   const [collectionError, setCollectionError] = useState("")
-  async function handleCreateCollection() {
+
+  async function handleCreateCollection(
+    event: React.FormEvent<HTMLFormElement>,
+  ) {
+    event.preventDefault()
+
     const name = collectionName.trim()
 
     if (!name) {
@@ -204,7 +209,7 @@ export default function Dashboard() {
 
           {collections.length > 0 && (
             <Link
-              href='/collections'
+              href='/recipes?tab=collections'
               className='flex-1 min-w-[190px] transition hover:-translate-y-0.5'
             >
               <StatCard
