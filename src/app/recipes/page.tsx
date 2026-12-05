@@ -8,6 +8,7 @@ import {
   BookOpen,
   Heart,
   FolderPlus,
+  Folder,
   Check,
   ChevronDown,
   Plus,
@@ -41,11 +42,14 @@ export default function RecipesPage() {
   const [collections, setCollections] = useState<Collection[]>([])
   const [search, setSearch] = useState("")
   const [sort, setSort] = useState("recent")
-  const [showFavorites, setShowFavorites] = useState(false)
+  const [activeTab, setActiveTab] = useState<
+    "all" | "favorites" | "collections"
+  >("all")
   const [loading, setLoading] = useState(true)
   const [savingFavorite, setSavingFavorite] = useState<number | null>(null)
   const [error, setError] = useState("")
   const [favoriteError, setFavoriteError] = useState("")
+
   const [showCreateCollection, setShowCreateCollection] = useState(false)
   const [newCollectionName, setNewCollectionName] = useState("")
   const [creatingCollection, setCreatingCollection] = useState(false)
@@ -60,6 +64,10 @@ export default function RecipesPage() {
     Record<string, "added" | "existing">
   >({})
   const [collectionError, setCollectionError] = useState("")
+
+  const [showNewCollectionForm, setShowNewCollectionForm] = useState(false)
+  const [collectionName, setCollectionName] = useState("")
+  const [creatingCollectionPage, setCreatingCollectionPage] = useState(false)
 
   useEffect(() => {
     const fetchData = async () => {
@@ -227,13 +235,46 @@ export default function RecipesPage() {
     }
   }
 
+  const handleCreateCollection = async () => {
+    const name = collectionName.trim()
+
+    if (!name) return
+
+    setCreatingCollectionPage(true)
+    setCollectionError("")
+
+    try {
+      const response = await fetch("/api/collections", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || "Unable to create collection.")
+      }
+
+      setCollections((current) => [...current, data.collection])
+      setCollectionName("")
+      setShowNewCollectionForm(false)
+    } catch (error) {
+      setCollectionError(
+        error instanceof Error ? error.message : "Unable to create collection.",
+      )
+    } finally {
+      setCreatingCollectionPage(false)
+    }
+  }
+
   const filteredRecipes = useMemo(() => {
     const filtered = recipes.filter((saved) => {
       const matchesSearch = saved.recipe.name
         .toLowerCase()
         .includes(search.toLowerCase())
 
-      const matchesFavorite = !showFavorites || saved.isFavorite
+      const matchesFavorite = activeTab !== "favorites" || saved.isFavorite
 
       return matchesSearch && matchesFavorite
     })
@@ -245,7 +286,7 @@ export default function RecipesPage() {
 
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     })
-  }, [recipes, search, sort, showFavorites])
+  }, [recipes, search, sort, activeTab])
 
   const favoriteCount = recipes.filter((saved) => saved.isFavorite).length
 
@@ -270,7 +311,7 @@ export default function RecipesPage() {
           <p className='text-sm text-red-700' role='alert'>
             {error}
           </p>
-        ) : recipes.length === 0 ? (
+        ) : recipes.length === 0 && collections.length === 0 ? (
           <div className='flex flex-col items-center text-center py-20'>
             <BookOpen size={36} className='text-terra mb-5' />
 
@@ -291,57 +332,56 @@ export default function RecipesPage() {
           </div>
         ) : (
           <>
-            <div className='flex flex-col sm:flex-row gap-4 justify-between mb-5'>
-              <div className='relative w-full sm:max-w-sm'>
-                <Search
-                  size={17}
-                  className='absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft'
-                />
+            {activeTab !== "collections" && (
+              <div className='flex flex-col sm:flex-row gap-4 justify-between mb-5'>
+                <div className='relative w-full sm:max-w-sm'>
+                  <Search
+                    size={17}
+                    className='absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft'
+                  />
 
-                <input
-                  type='text'
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder='Search your recipes...'
-                  className='w-full pl-10 pr-4 py-3 rounded-lg border border-[#D9CDBB] bg-[#FBF6EB] text-sm outline-none focus:border-terra'
-                />
+                  <input
+                    type='text'
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder='Search your recipes...'
+                    className='w-full pl-10 pr-4 py-3 rounded-lg border border-[#D9CDBB] bg-[#FBF6EB] text-sm outline-none focus:border-terra'
+                  />
+                </div>
+
+                <select
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value)}
+                  className='rounded-lg border border-[#D9CDBB] bg-[#FBF6EB] px-4 py-3 text-sm outline-none'
+                >
+                  <option value='recent'>Recently added</option>
+                  <option value='alphabetical'>Alphabetical</option>
+                </select>
               </div>
+            )}
 
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value)}
-                className='rounded-lg border border-[#D9CDBB] bg-[#FBF6EB] px-4 py-3 text-sm outline-none'
-              >
-                <option value='recent'>Recently added</option>
-                <option value='alphabetical'>Alphabetical</option>
-              </select>
-            </div>
-
-            <div className='flex items-center gap-5 border-b border-[#E4D8C7] mb-6'>
-              <button
-                type='button'
-                onClick={() => setShowFavorites(false)}
-                className={`pb-3 text-sm font-medium border-b-2 transition-colors ${
-                  !showFavorites
-                    ? "border-terra text-terra-deep"
-                    : "border-transparent text-ink-soft hover:text-ink"
-                }`}
-              >
-                All recipes ({recipes.length})
-              </button>
-
-              <button
-                type='button'
-                onClick={() => setShowFavorites(true)}
-                className={`pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
-                  showFavorites
-                    ? "border-terra text-terra-deep"
-                    : "border-transparent text-ink-soft hover:text-ink"
-                }`}
-              >
-                <Heart size={14} />
-                Favorites ({favoriteCount})
-              </button>
+            <div className='flex items-center gap-6 border-b border-[#E4D8C7] mb-6 overflow-x-auto'>
+              {[
+                { id: "all", label: `All recipes (${recipes.length})` },
+                { id: "favorites", label: `Favorites (${favoriteCount})` },
+                {
+                  id: "collections",
+                  label: `Collections (${collections.length})`,
+                },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type='button'
+                  onClick={() => setActiveTab(tab.id as typeof activeTab)}
+                  className={`pb-3 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
+                    activeTab === tab.id
+                      ? "border-terra text-terra-deep"
+                      : "border-transparent text-ink-soft hover:text-ink"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
 
             {favoriteError && (
@@ -356,234 +396,352 @@ export default function RecipesPage() {
               </p>
             )}
 
-            <p className='text-xs text-ink-soft mb-5'>
-              {filteredRecipes.length}{" "}
-              {filteredRecipes.length === 1 ? "recipe" : "recipes"}
-            </p>
+            {activeTab === "collections" ? (
+              <>
+                <div className='flex items-center justify-between mb-5'>
+                  <div>
+                    <h2 className='text-lg font-semibold'>Your collections</h2>
+                    <p className='text-xs text-ink-soft mt-1'>
+                      Organize your saved recipes your way.
+                    </p>
+                  </div>
+                </div>
 
-            {filteredRecipes.length === 0 ? (
-              <div className='py-12 text-center'>
-                <Heart size={28} className='text-terra mx-auto mb-4' />
-
-                <p className='text-sm text-ink-soft'>
-                  {showFavorites
-                    ? "You haven't added any favorites yet. Tap the heart on a recipe to save it here."
-                    : "No recipes match your search."}
-                </p>
-              </div>
-            ) : (
-              <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'>
-                {filteredRecipes.map((saved) => {
-                  const recipe = saved.recipe
-                  const isCollectionOpen = openCollectionFor === saved.id
-
-                  return (
-                    <article
-                      key={saved.id}
-                      className='relative overflow-hidden rounded-xl bg-[#FBF6EB] border border-[#E4D8C7] hover:shadow-md transition-shadow'
+                <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'>
+                  {collections.map((collection) => (
+                    <Link
+                      key={collection.id}
+                      href={`/recipes/collections/${collection.id}`}
+                      className='group rounded-xl overflow-hidden bg-[#FBF6EB] border border-[#E4D8C7] hover:shadow-md transition-all'
                     >
-                      <Link href={`/recipes/${recipe.id}`} className='block'>
-                        <div className='aspect-[4/3] bg-[#ECDFC6]'>
-                          {recipe.image ? (
-                            <img
-                              src={recipe.image}
-                              alt={recipe.name}
-                              className='w-full h-full object-cover'
-                            />
-                          ) : (
-                            <div className='w-full h-full flex items-center justify-center text-terra'>
-                              <BookOpen size={32} />
-                            </div>
-                          )}
+                      <div className='aspect-[4/3] bg-[#ECDFC6] flex items-center justify-center'>
+                        <div className='w-16 h-16 rounded-full bg-[#FBF6EB]/70 flex items-center justify-center'>
+                          <Folder size={32} className='text-terra' />
                         </div>
+                      </div>
 
-                        <div className='p-5'>
-                          <h2 className='font-semibold text-lg leading-snug pr-8'>
-                            {recipe.name}
-                          </h2>
+                      <div className='p-5'>
+                        <h3 className='font-semibold text-lg group-hover:text-terra-deep transition-colors'>
+                          {collection.name}
+                        </h3>
+                        <p className='text-xs text-ink-soft mt-2'>
+                          View collection
+                        </p>
+                      </div>
+                    </Link>
+                  ))}
 
-                          <div className='flex flex-wrap gap-4 text-xs text-ink-soft mt-3'>
-                            {recipe.totalTime && (
-                              <span className='flex items-center gap-1.5'>
-                                <Clock size={14} />
-                                {recipe.totalTime}
-                              </span>
-                            )}
-
-                            {recipe.servings && (
-                              <span>Serves {recipe.servings}</span>
-                            )}
-                          </div>
-
-                          <p className='text-[11px] text-ink-soft mt-4'>
-                            Added{" "}
-                            {new Date(saved.createdAt).toLocaleDateString()}
-                          </p>
-                        </div>
-                      </Link>
-
+                  <div className='rounded-xl border border-dashed border-[#C99A4E] bg-[#FBF6EB] p-5 flex flex-col justify-center min-h-[220px]'>
+                    {!showNewCollectionForm ? (
                       <button
                         type='button'
-                        onClick={() => toggleFavorite(saved)}
-                        disabled={savingFavorite === saved.id}
-                        aria-label={
-                          saved.isFavorite
-                            ? `Remove ${recipe.name} from favorites`
-                            : `Add ${recipe.name} to favorites`
-                        }
-                        aria-pressed={saved.isFavorite}
-                        title={
-                          saved.isFavorite
-                            ? "Remove from favorites"
-                            : "Add to favorites"
-                        }
-                        className='absolute top-3 right-3 z-10 flex items-center justify-center w-10 h-10 rounded-full bg-[#FBF6EB]/95 shadow-sm hover:scale-105 transition-transform disabled:opacity-50'
+                        onClick={() => {
+                          setShowNewCollectionForm(true)
+                          setCollectionError("")
+                        }}
+                        className='flex flex-col items-center gap-3 text-terra-deep hover:text-terra transition-colors'
                       >
-                        <Heart
-                          size={19}
-                          className={
-                            saved.isFavorite
-                              ? "fill-terra text-terra"
-                              : "text-ink-soft"
-                          }
-                        />
+                        <div className='w-12 h-12 rounded-full bg-[#F3E9D9] flex items-center justify-center'>
+                          <Plus size={24} />
+                        </div>
+                        <span className='text-sm font-semibold'>
+                          Create new collection
+                        </span>
                       </button>
+                    ) : (
+                      <div className='space-y-3'>
+                        <h3 className='font-semibold text-sm'>
+                          New collection
+                        </h3>
 
-                      {collections.length > 0 && (
-                        <div className='px-5 pb-5 relative'>
+                        <input
+                          type='text'
+                          value={collectionName}
+                          onChange={(e) => setCollectionName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") handleCreateCollection()
+                          }}
+                          maxLength={50}
+                          placeholder='e.g. Weeknight dinners'
+                          className='w-full rounded-lg border border-[#D9CDBB] bg-[#FBF6EB] px-3 py-2 text-sm outline-none focus:border-terra'
+                        />
+
+                        <div className='flex gap-2'>
+                          <button
+                            type='button'
+                            onClick={handleCreateCollection}
+                            disabled={
+                              creatingCollectionPage || !collectionName.trim()
+                            }
+                            className='rounded-lg bg-terra px-4 py-2 text-xs font-semibold text-[#FBF3E9] disabled:opacity-50'
+                          >
+                            {creatingCollectionPage ? "Creating..." : "Create"}
+                          </button>
+
                           <button
                             type='button'
                             onClick={() => {
-                              setOpenCollectionFor(
-                                openCollectionFor === saved.id
-                                  ? null
-                                  : saved.id,
-                              )
-                              setShowCreateCollection(false)
-                              setNewCollectionName("")
-                              setCollectionError("")
+                              setShowNewCollectionForm(false)
+                              setCollectionName("")
                             }}
-                            aria-expanded={isCollectionOpen}
-                            className='w-full flex items-center justify-center gap-2 rounded-lg border border-[#D9CDBB] bg-[#F3E9D9] hover:bg-[#ECDFC6] px-3 py-2.5 text-xs font-semibold text-ink-soft transition-colors'
+                            className='rounded-lg px-3 py-2 text-xs text-ink-soft hover:bg-[#F3E9D9]'
                           >
-                            <FolderPlus size={15} />
-                            Add to collection
-                            <ChevronDown
-                              size={14}
-                              className={`transition-transform ${
-                                isCollectionOpen ? "rotate-180" : ""
-                              }`}
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className='text-xs text-ink-soft mb-5'>
+                  {filteredRecipes.length}{" "}
+                  {filteredRecipes.length === 1 ? "recipe" : "recipes"}
+                </p>
+
+                {filteredRecipes.length === 0 ? (
+                  <div className='py-12 text-center'>
+                    <Heart size={28} className='text-terra mx-auto mb-4' />
+
+                    <p className='text-sm text-ink-soft'>
+                      {activeTab === "favorites"
+                        ? "You haven't added any favorites yet. Tap the heart on a recipe to save it here."
+                        : search
+                          ? "No recipes match your search."
+                          : "You haven't saved any recipes yet."}
+                    </p>
+                  </div>
+                ) : (
+                  <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'>
+                    {filteredRecipes.map((saved) => {
+                      const recipe = saved.recipe
+                      const isCollectionOpen = openCollectionFor === saved.id
+
+                      return (
+                        <article
+                          key={saved.id}
+                          className='relative overflow-hidden rounded-xl bg-[#FBF6EB] border border-[#E4D8C7] hover:shadow-md transition-shadow'
+                        >
+                          <Link
+                            href={`/recipes/${recipe.id}`}
+                            className='block'
+                          >
+                            <div className='aspect-[4/3] bg-[#ECDFC6]'>
+                              {recipe.image ? (
+                                <img
+                                  src={recipe.image}
+                                  alt={recipe.name}
+                                  className='w-full h-full object-cover'
+                                />
+                              ) : (
+                                <div className='w-full h-full flex items-center justify-center text-terra'>
+                                  <BookOpen size={32} />
+                                </div>
+                              )}
+                            </div>
+
+                            <div className='p-5'>
+                              <h2 className='font-semibold text-lg leading-snug pr-8'>
+                                {recipe.name}
+                              </h2>
+
+                              <div className='flex flex-wrap gap-4 text-xs text-ink-soft mt-3'>
+                                {recipe.totalTime && (
+                                  <span className='flex items-center gap-1.5'>
+                                    <Clock size={14} />
+                                    {recipe.totalTime}
+                                  </span>
+                                )}
+
+                                {recipe.servings && (
+                                  <span>Serves {recipe.servings}</span>
+                                )}
+                              </div>
+
+                              <p className='text-[11px] text-ink-soft mt-4'>
+                                Added{" "}
+                                {new Date(saved.createdAt).toLocaleDateString()}
+                              </p>
+                            </div>
+                          </Link>
+
+                          <button
+                            type='button'
+                            onClick={() => toggleFavorite(saved)}
+                            disabled={savingFavorite === saved.id}
+                            aria-label={
+                              saved.isFavorite
+                                ? `Remove ${recipe.name} from favorites`
+                                : `Add ${recipe.name} to favorites`
+                            }
+                            aria-pressed={saved.isFavorite}
+                            title={
+                              saved.isFavorite
+                                ? "Remove from favorites"
+                                : "Add to favorites"
+                            }
+                            className='absolute top-3 right-3 z-10 flex items-center justify-center w-10 h-10 rounded-full bg-[#FBF6EB]/95 shadow-sm hover:scale-105 transition-transform disabled:opacity-50'
+                          >
+                            <Heart
+                              size={19}
+                              className={
+                                saved.isFavorite
+                                  ? "fill-terra text-terra"
+                                  : "text-ink-soft"
+                              }
                             />
                           </button>
 
-                          {isCollectionOpen && (
-                            <div className='mt-2 rounded-lg border border-[#E4D8C7] bg-[#FBF6EB] p-3 space-y-2'>
-                              <p className='text-[11px] text-ink-soft mb-2'>
-                                Choose a collection
-                              </p>
-
-                              {collections.map((collection) => {
-                                const key = `${saved.id}-${collection.id}`
-                                const status = collectionStatus[key]
-                                const isAdding = addingToCollection === key
-
-                                return (
-                                  <button
-                                    key={collection.id}
-                                    type='button'
-                                    disabled={isAdding || !!status}
-                                    onClick={() =>
-                                      addToCollection(saved.id, collection.id)
-                                    }
-                                    className='w-full flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-xs hover:bg-[#F3E9D9] disabled:opacity-70'
-                                  >
-                                    <span>{collection.name}</span>
-
-                                    {isAdding ? (
-                                      <span className='text-ink-soft'>
-                                        Adding...
-                                      </span>
-                                    ) : status ? (
-                                      <span className='flex items-center gap-1 text-sage-deep'>
-                                        <Check size={14} />
-                                        {status === "added"
-                                          ? "Added"
-                                          : "Already added"}
-                                      </span>
-                                    ) : (
-                                      <span className='text-terra-deep'>
-                                        Add
-                                      </span>
-                                    )}
-                                  </button>
+                          <div className='px-5 pb-5 relative'>
+                            <button
+                              type='button'
+                              onClick={() => {
+                                setOpenCollectionFor(
+                                  openCollectionFor === saved.id
+                                    ? null
+                                    : saved.id,
                                 )
-                              })}
-                              <div className='border-t border-[#E4D8C7] pt-2 mt-2'>
-                                {!showCreateCollection ? (
-                                  <button
-                                    type='button'
-                                    onClick={() => {
-                                      setShowCreateCollection(true)
-                                      setCollectionError("")
-                                    }}
-                                    className='flex items-center gap-2 px-2 py-2 text-xs font-semibold text-terra-deep hover:text-terra'
-                                  >
-                                    <Plus size={14} />
-                                    Create new collection
-                                  </button>
+                                setShowCreateCollection(false)
+                                setNewCollectionName("")
+                                setCollectionError("")
+                              }}
+                              aria-expanded={isCollectionOpen}
+                              className='w-full flex items-center justify-center gap-2 rounded-lg border border-[#D9CDBB] bg-[#F3E9D9] hover:bg-[#ECDFC6] px-3 py-2.5 text-xs font-semibold text-ink-soft transition-colors'
+                            >
+                              <FolderPlus size={15} />
+                              Add to collection
+                              <ChevronDown
+                                size={14}
+                                className={`transition-transform ${
+                                  isCollectionOpen ? "rotate-180" : ""
+                                }`}
+                              />
+                            </button>
+
+                            {isCollectionOpen && (
+                              <div className='mt-2 rounded-lg border border-[#E4D8C7] bg-[#FBF6EB] p-3 space-y-2'>
+                                {collections.length > 0 ? (
+                                  <>
+                                    <p className='text-[11px] text-ink-soft mb-2'>
+                                      Choose a collection
+                                    </p>
+
+                                    {collections.map((collection) => {
+                                      const key = `${saved.id}-${collection.id}`
+                                      const status = collectionStatus[key]
+                                      const isAdding =
+                                        addingToCollection === key
+
+                                      return (
+                                        <button
+                                          key={collection.id}
+                                          type='button'
+                                          disabled={isAdding || !!status}
+                                          onClick={() =>
+                                            addToCollection(
+                                              saved.id,
+                                              collection.id,
+                                            )
+                                          }
+                                          className='w-full flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-xs hover:bg-[#F3E9D9] disabled:opacity-70'
+                                        >
+                                          <span>{collection.name}</span>
+
+                                          {isAdding ? (
+                                            <span className='text-ink-soft'>
+                                              Adding...
+                                            </span>
+                                          ) : status ? (
+                                            <span className='flex items-center gap-1 text-sage-deep'>
+                                              <Check size={14} />
+                                              {status === "added"
+                                                ? "Added"
+                                                : "Already added"}
+                                            </span>
+                                          ) : (
+                                            <span className='text-terra-deep'>
+                                              Add
+                                            </span>
+                                          )}
+                                        </button>
+                                      )
+                                    })}
+                                  </>
                                 ) : (
-                                  <div className='space-y-2'>
-                                    <input
-                                      type='text'
-                                      value={newCollectionName}
-                                      onChange={(e) =>
-                                        setNewCollectionName(e.target.value)
-                                      }
-                                      placeholder='Collection name'
-                                      maxLength={50}
-                                      className='w-full rounded-md border border-[#D9CDBB] bg-[#FBF6EB] px-3 py-2 text-xs outline-none focus:border-terra'
-                                    />
-
-                                    <div className='flex gap-2'>
-                                      <button
-                                        type='button'
-                                        onClick={() =>
-                                          createCollectionFromRecipe(saved.id)
-                                        }
-                                        disabled={
-                                          creatingCollection ||
-                                          !newCollectionName.trim()
-                                        }
-                                        className='rounded-md bg-terra px-3 py-2 text-xs font-semibold text-[#FBF3E9] disabled:opacity-50'
-                                      >
-                                        {creatingCollection
-                                          ? "Creating..."
-                                          : "Create"}
-                                      </button>
-
-                                      <button
-                                        type='button'
-                                        onClick={() => {
-                                          setShowCreateCollection(false)
-                                          setNewCollectionName("")
-                                          setCollectionError("")
-                                        }}
-                                        className='rounded-md px-3 py-2 text-xs text-ink-soft hover:bg-[#F3E9D9]'
-                                      >
-                                        Cancel
-                                      </button>
-                                    </div>
-                                  </div>
+                                  <p className='text-xs text-ink-soft px-2 py-1'>
+                                    You haven't created any collections yet.
+                                  </p>
                                 )}
+
+                                <div className='border-t border-[#E4D8C7] pt-2 mt-2'>
+                                  {!showCreateCollection ? (
+                                    <button
+                                      type='button'
+                                      onClick={() => {
+                                        setShowCreateCollection(true)
+                                        setCollectionError("")
+                                      }}
+                                      className='flex items-center gap-2 px-2 py-2 text-xs font-semibold text-terra-deep hover:text-terra'
+                                    >
+                                      <Plus size={14} />
+                                      Create new collection
+                                    </button>
+                                  ) : (
+                                    <div className='space-y-2'>
+                                      <input
+                                        type='text'
+                                        value={newCollectionName}
+                                        onChange={(e) =>
+                                          setNewCollectionName(e.target.value)
+                                        }
+                                        placeholder='Collection name'
+                                        maxLength={50}
+                                        className='w-full rounded-md border border-[#D9CDBB] bg-[#FBF6EB] px-3 py-2 text-xs outline-none focus:border-terra'
+                                      />
+
+                                      <div className='flex gap-2'>
+                                        <button
+                                          type='button'
+                                          onClick={() =>
+                                            createCollectionFromRecipe(saved.id)
+                                          }
+                                          disabled={
+                                            creatingCollection ||
+                                            !newCollectionName.trim()
+                                          }
+                                          className='rounded-md bg-terra px-3 py-2 text-xs font-semibold text-[#FBF3E9] disabled:opacity-50'
+                                        >
+                                          {creatingCollection
+                                            ? "Creating..."
+                                            : "Create"}
+                                        </button>
+
+                                        <button
+                                          type='button'
+                                          onClick={() => {
+                                            setShowCreateCollection(false)
+                                            setNewCollectionName("")
+                                            setCollectionError("")
+                                          }}
+                                          className='rounded-md px-3 py-2 text-xs text-ink-soft hover:bg-[#F3E9D9]'
+                                        >
+                                          Cancel
+                                        </button>
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
                               </div>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </article>
-                  )
-                })}
-              </div>
+                            )}
+                          </div>
+                        </article>
+                      )
+                    })}
+                  </div>
+                )}
+              </>
             )}
           </>
         )}
