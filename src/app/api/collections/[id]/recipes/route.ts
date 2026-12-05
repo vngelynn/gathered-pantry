@@ -75,9 +75,9 @@ export async function GET(
   }
 }
 
-export async function DELETE(
+export async function POST(
   request: Request,
-  { params }: { params: Promise<{ id: string; savedRecipeId: string }> },
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await auth()
@@ -87,19 +87,27 @@ export async function DELETE(
       return NextResponse.json({ error: "Please log in." }, { status: 401 })
     }
 
-    const { id, savedRecipeId: savedRecipeIdParam } = await params
+    const { id } = await params
     const collectionId = Number(id)
-    const savedRecipeId = Number(savedRecipeIdParam)
 
-    if (
-      !Number.isInteger(collectionId) ||
-      collectionId <= 0 ||
-      !Number.isInteger(savedRecipeId) ||
-      savedRecipeId <= 0
-    ) {
-      return NextResponse.json({ error: "Invalid ID." }, { status: 400 })
+    if (!Number.isInteger(collectionId) || collectionId <= 0) {
+      return NextResponse.json(
+        { error: "Invalid collection ID." },
+        { status: 400 },
+      )
     }
 
+    const body = await request.json()
+    const savedRecipeId = Number(body.savedRecipeId)
+
+    if (!Number.isInteger(savedRecipeId) || savedRecipeId <= 0) {
+      return NextResponse.json(
+        { error: "Invalid saved recipe ID." },
+        { status: 400 },
+      )
+    }
+
+    // Verify the collection belongs to this user.
     const collection = await db.orm.public.Collection.where({
       id: collectionId,
       userId,
@@ -112,6 +120,7 @@ export async function DELETE(
       )
     }
 
+    // Verify the saved recipe belongs to this user.
     const savedRecipe = await db.orm.public.SavedRecipe.where({
       id: savedRecipeId,
       userId,
@@ -124,23 +133,30 @@ export async function DELETE(
       )
     }
 
-    const removed = await db.orm.public.CollectionRecipe.where({
+    // Prevent duplicate entries.
+    const existing = await db.orm.public.CollectionRecipe.where({
       collectionId,
       savedRecipeId,
-    }).delete()
+    }).first()
 
-    if (!removed) {
+    if (existing) {
       return NextResponse.json(
-        { error: "Recipe not found in this collection." },
-        { status: 404 },
+        { error: "Recipe is already in this collection." },
+        { status: 409 },
       )
     }
 
-    return NextResponse.json({ success: true })
+    const membership = await db.orm.public.CollectionRecipe.create({
+      collectionId,
+      savedRecipeId,
+    })
+
+    return NextResponse.json({ success: true, membership }, { status: 201 })
   } catch (error) {
-    console.error("Error removing recipe from collection:", error)
+    console.error("Error adding recipe to collection:", error)
+
     return NextResponse.json(
-      { error: "Unable to remove recipe from collection." },
+      { error: "Unable to add recipe to collection." },
       { status: 500 },
     )
   }
