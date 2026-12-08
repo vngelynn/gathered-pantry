@@ -50,6 +50,8 @@ export default function RecipesPage() {
   const [deletingCollection, setDeletingCollection] = useState<number | null>(
     null,
   )
+  const [deletingRecipe, setDeletingRecipe] = useState<number | null>(null)
+  const [deleteError, setDeleteError] = useState("")
 
   const [activeTab, setActiveTab] = useState<
     "all" | "favorites" | "collections"
@@ -81,6 +83,40 @@ export default function RecipesPage() {
   const [collectionName, setCollectionName] = useState("")
   const [creatingCollectionPage, setCreatingCollectionPage] = useState(false)
 
+  const deleteSavedRecipe = async (saved: SavedRecipe) => {
+    const confirmed = window.confirm(
+      `Remove "${saved.recipe.name}" from your saved recipes? It will also be removed from any collections.`,
+    )
+
+    if (!confirmed) return
+
+    setDeletingRecipe(saved.id)
+    setDeleteError("")
+
+    try {
+      const response = await fetch(`/api/recipes/saved/${saved.id}`, {
+        method: "DELETE",
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || "Unable to delete saved recipe.")
+      }
+
+      setRecipes((current) => current.filter((item) => item.id !== saved.id))
+
+      setOpenCollectionFor((current) => (current === saved.id ? null : current))
+    } catch (error) {
+      setDeleteError(
+        error instanceof Error
+          ? error.message
+          : "Unable to delete saved recipe. Please try again.",
+      )
+    } finally {
+      setDeletingRecipe(null)
+    }
+  }
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -811,6 +847,19 @@ export default function RecipesPage() {
                               </div>
                             )}
                           </div>
+                          {activeTab === "all" && (
+                            <button
+                              type='button'
+                              onClick={() => deleteSavedRecipe(saved)}
+                              disabled={deletingRecipe === saved.id}
+                              className='mt-3 flex w-full items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-red-700 transition-colors hover:bg-red-50 disabled:opacity-50'
+                            >
+                              <Trash2 size={14} />
+                              {deletingRecipe === saved.id
+                                ? "Removing..."
+                                : "Remove from saved recipes"}
+                            </button>
+                          )}
                         </article>
                       )
                     })}
