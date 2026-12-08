@@ -701,37 +701,46 @@ export default function RecipesPage() {
                                         addingToCollection === key
 
                                       return (
-                                        <button
+                                        <div
                                           key={collection.id}
-                                          type='button'
-                                          disabled={isAdding || !!status}
-                                          onClick={() =>
-                                            addToCollection(
-                                              saved.id,
-                                              collection.id,
-                                            )
-                                          }
-                                          className='w-full flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-xs hover:bg-[#F3E9D9] disabled:opacity-70'
+                                          className='flex items-center justify-between gap-2 rounded-md px-2 py-2 hover:bg-[#F3E9D9]'
                                         >
-                                          <span>{collection.name}</span>
+                                          <Link
+                                            href={`/recipes/collections/${collection.id}`}
+                                            className='flex-1 min-w-0 text-xs font-medium text-ink hover:text-terra-deep transition-colors truncate'
+                                          >
+                                            {collection.name}
+                                          </Link>
 
-                                          {isAdding ? (
-                                            <span className='text-ink-soft'>
-                                              Adding...
-                                            </span>
-                                          ) : status ? (
-                                            <span className='flex items-center gap-1 text-sage-deep'>
-                                              <Check size={14} />
-                                              {status === "added"
-                                                ? "Added"
-                                                : "Already added"}
-                                            </span>
-                                          ) : (
-                                            <span className='text-terra-deep'>
-                                              Add
-                                            </span>
-                                          )}
-                                        </button>
+                                          <button
+                                            type='button'
+                                            disabled={isAdding || !!status}
+                                            onClick={() =>
+                                              addToCollection(
+                                                saved.id,
+                                                collection.id,
+                                              )
+                                            }
+                                            className='shrink-0 flex items-center gap-1 text-xs disabled:opacity-70'
+                                          >
+                                            {isAdding ? (
+                                              <span className='text-ink-soft'>
+                                                Adding...
+                                              </span>
+                                            ) : status ? (
+                                              <span className='flex items-center gap-1 text-sage-deep'>
+                                                <Check size={14} />
+                                                {status === "added"
+                                                  ? "Added"
+                                                  : "Already added"}
+                                              </span>
+                                            ) : (
+                                              <span className='text-terra-deep hover:underline'>
+                                                Add
+                                              </span>
+                                            )}
+                                          </button>
+                                        </div>
                                       )
                                     })}
                                   </>
