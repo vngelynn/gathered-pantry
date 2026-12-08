@@ -11,23 +11,26 @@ export async function DELETE(
     const userId = session?.user?.id
 
     if (!userId) {
-      return NextResponse.json({ error: "Please log in." }, { status: 401 })
+      return NextResponse.json(
+        { error: "You must be logged in." },
+        { status: 401 },
+      )
     }
 
     const { id } = await params
     const collectionId = Number(id)
 
-    if (!Number.isInteger(collectionId) || collectionId <= 0) {
+    if (!Number.isInteger(collectionId)) {
       return NextResponse.json(
         { error: "Invalid collection ID." },
         { status: 400 },
       )
     }
 
-    const collection = await db.orm.public.Collection.where({
+    const collection = await db.orm.public.Collection.first({
       id: collectionId,
       userId,
-    }).first()
+    })
 
     if (!collection) {
       return NextResponse.json(
@@ -36,15 +39,20 @@ export async function DELETE(
       )
     }
 
-    await db.orm.public.CollectionRecipe.where({ collectionId }).deleteAll()
+    // Remove the collection's recipe associations first.
+    await db.orm.public.CollectionRecipe.where({ collectionId }).delete()
 
+    // Then delete the collection itself.
     await db.orm.public.Collection.where({ id: collectionId, userId }).delete()
 
-    return NextResponse.json({ success: true })
+    return NextResponse.json({
+      message: "Collection deleted successfully.",
+    })
   } catch (error) {
-    console.error("Error deleting collection:", error)
+    console.error("Delete collection error:", error)
+
     return NextResponse.json(
-      { error: "Unable to delete collection." },
+      { error: "Something went wrong while deleting the collection." },
       { status: 500 },
     )
   }
