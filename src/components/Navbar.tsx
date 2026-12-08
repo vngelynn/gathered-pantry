@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { auth } from "@/auth"
-import AvatarMenu from "@/components/AvatarMenu"
+import AvatarMenu from "@/components/UserMenu"
 
 const navLinks = [
   { label: "How it works", href: "/extract" },
@@ -29,12 +29,9 @@ export default async function Navbar() {
             Your Pantry
           </Link>
 
-          <AvatarMenu
-            initial={session.user?.email?.charAt(0).toUpperCase() ?? "A"}
-          />
+          <AvatarMenu email={session.user.email} name={session.user.name} />
         </div>
       ) : (
-        // Logged-out navbar
         <>
           <div className='hidden md:flex items-center gap-8 font-inter'>
             {navLinks.map(({ label, href }) => (
